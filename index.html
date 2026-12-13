@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Casino & Arcade</title>
+  <style>
+    :root {
+      --bg: #080b10;
+      --card: rgba(18, 24, 34, 0.88);
+      --gold: #fbbf24;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(251, 191, 36, 0.22);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #131b29 0%, var(--bg) 75%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 36px 18px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 960px;
+      animation: fadeUp 0.4s ease forwards;
+    }
+    header { text-align: center; margin-bottom: 28px; }
+    h1 {
+      font-size: 2rem;
+      background: linear-gradient(90deg, #fde68a, #f59e0b, #fde68a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .sub { color: var(--muted); font-size: 0.96rem; }
+    .section-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--gold);
+      margin: 22px 0 12px;
+      font-weight: 700;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+      box-shadow: 0 12px 30px rgba(251, 191, 36, 0.14);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.12);
+      padding: 4px 9px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .badge.arcade { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .game-card h2 { font-size: 1.15rem; margin-bottom: 8px; }
+    .game-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.45; margin-bottom: 18px; }
+    .open-label { font-size: 0.88rem; font-weight: 700; color: var(--gold); }
+    .open-label.arcade { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <main class="container">
+    <header>
+      <h1>Royal Casino & Arcade</h1>
+      <p class="sub">Elige un juego para abrirlo en esta misma ventana.</p>
+    </header>
+
+    <div class="section-label">Juegos de Casino</div>
+    <section class="grid">
+      <a class="game-card" href="blackjack.html" target="_self">
+        <div>
+          <span class="badge">CARTAS · ANIMADO</span>
+          <h2>Blackjack 21</h2>
+          <p>Reparto animado contra el crupier y fichas de apuesta.</p>
+        </div>
+        <span class="open-label">Entrar a la mesa →</span>
+      </a>
+
+      <a class="game-card" href="ruleta.html" target="_self">
+        <div>
+          <span class="badge">MESA · GIRO</span>
+          <h2>Ruleta Europea</h2>
+          <p>Apuesta a color o paridad y gira la ruleta animada.</p>
+        </div>
+        <span class="open-label">Entrar a la mesa →</span>
+      </a>
+
+      <a class="game-card" href="tragamonedas.html" target="_self">
+        <div>
+          <span class="badge">SLOTS · 3 RODILLOS</span>
+          <h2>Tragamonedas Royal</h2>
+          <p>Gira los rodillos con frenado secuencial y gana fichas.</p>
+        </div>
+        <span class="open-label">Jugar slots →</span>
+      </a>
+    </section>
+
+    <div class="section-label">Juegos Arcade</div>
+    <section class="grid">
+      <a class="game-card" href="esquivar.html" target="_self">
+        <div>
+          <span class="badge arcade">ARCADE</span>
+          <h2>Esquiva Bloques</h2>
+          <p>Mueve tu barra y evita los bloques rojos que caen.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="reflejos.html" target="_self">
+        <div>
+          <span class="badge arcade">VELOCIDAD</span>
+          <h2>Test de Reflejos</h2>
+          <p>Haz clic en cuanto el panel cambie a verde.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="memoria.html" target="_self">
+        <div>
+          <span class="badge arcade">PUZLE</span>
+          <h2>Parejas de Memoria</h2>
+          <p>Encuentra todos los pares en el menor número de intentos.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("bgCanvas");
+    const ctx = canvas.getContext("2d");
+    const symbols = ["♠", "♥", "♦", "♣", "★"];
+    let particles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+      particles = Array.from({ length: 32 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 14 + Math.random() * 16,
+        vy: 0.25 + Math.random() * 0.5,
+        vx: (Math.random() - 0.5) * 0.3,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.012,
+        sym: symbols[Math.floor(Math.random() * symbols.length)],
+        alpha: 0.08 + Math.random() * 0.14
+      }));
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.y -= p.vy;
+        p.x += p.vx;
+        p.rot += p.vRot;
+        if (p.y < -30) {
+          p.y = canvas.height + 30;
+          p.x = Math.random() * canvas.width;
+        }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.font = `${p.size}px system-ui`;
+        ctx.fillStyle = p.sym === "♥" || p.sym === "♦"
+          ? `rgba(244, 63, 94, ${p.alpha})`
+          : `rgba(251, 191, 36, ${p.alpha})`;
+        ctx.textAlign = "center";
+        ctx.fillText(p.sym, 0, 0);
+        ctx.restore();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+    initParticles();
+    animate();
+  </script>
+</body>
+</html>

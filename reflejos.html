@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test de Reflejos</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    body {
+      background: radial-gradient(circle at top, #131b29, #080b10);
+      color: #f8fafc;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+      gap: 16px;
+      animation: fadeSlide 0.35s ease;
+    }
+    .top { width: 100%; max-width: 520px; display: flex; justify-content: space-between; align-items: center; }
+    .back-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .back-btn:hover { transform: translateX(-2px); border-color: #38bdf8; }
+    .pad {
+      width: 100%;
+      max-width: 520px;
+      height: 260px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .pad:active { transform: scale(0.98); }
+    .wait { background: #991b1b; }
+    .go { background: #15803d; }
+    .idle { background: #1e293b; border: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a class="back-btn" href="index.html" target="_self">← Retroceder</a>
+    <span>Mejor: <strong id="best">-</strong></span>
+  </div>
+  <div class="pad idle" id="pad">Haz clic aquí para empezar</div>
+  <script>
+    const pad = document.getElementById("pad");
+    const bestEl = document.getElementById("best");
+    let state = "idle", startTime = 0, timer = null, best = null;
+
+    function startRound() {
+      clearTimeout(timer);
+      state = "wait";
+      pad.className = "pad wait";
+      pad.textContent = "Espera al color verde...";
+      const delay = 1200 + Math.random() * 2500;
+      timer = setTimeout(() => {
+        state = "go";
+        pad.className = "pad go";
+        pad.textContent = "¡AHORA! Haz clic";
+        startTime = performance.now();
+      }, delay);
+    }
+
+    pad.addEventListener("click", () => {
+      if (state === "idle") {
+        startRound();
+      } else if (state === "wait") {
+        clearTimeout(timer);
+        state = "idle";
+        pad.className = "pad idle";
+        pad.textContent = "Muy pronto. Haz clic para reintentar.";
+      } else if (state === "go") {
+        const ms = Math.round(performance.now() - startTime);
+        if (best === null || ms < best) {
+          best = ms;
+          bestEl.textContent = `${best} ms`;
+        }
+        state = "idle";
+        pad.className = "pad idle";
+        pad.textContent = `Tiempo: ${ms} ms · Clic para jugar otra vez`;
+      }
+    });
+  </script>
+</body>
+</html>

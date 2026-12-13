@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruleta Europea</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #131b29, #080b10);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 620px;
+      background: #131924;
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      animation: fadeSlide 0.35s ease;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .back-btn {
+      background: #1e293b;
+      color: #fbbf24;
+      border: 1px solid #334155;
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .back-btn:hover { transform: translateX(-2px); border-color: #fbbf24; }
+    .bank strong { color: #fbbf24; }
+    .wheel-wrap { position: relative; display: inline-block; margin: 10px 0 14px; }
+    .pointer {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 18px solid #fbbf24;
+      z-index: 2;
+    }
+    canvas { display: block; max-width: 100%; }
+    .bets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .bet-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .bet-btn.selected { border-color: #fbbf24; transform: scale(1.03); }
+    .b-red { background: #dc2626; }
+    .b-black { background: #1e293b; }
+    .b-even { background: #0284c7; }
+    .b-odd { background: #7c3aed; }
+    .spin-btn {
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+      color: #0f172a;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .spin-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .spin-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .msg { margin-top: 12px; font-weight: 700; color: #fbbf24; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top">
+      <a class="back-btn" href="index.html" target="_self">← Retroceder</a>
+      <div class="bank">Fichas: <strong id="bal">1000</strong> · Apuesta: <strong>50</strong></div>
+    </div>
+
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="280" height="280"></canvas>
+    </div>
+
+    <div class="bets">
+      <button type="button" class="bet-btn b-red selected" data-type="red">Rojo (2x)</button>
+      <button type="button" class="bet-btn b-black" data-type="black">Negro (2x)</button>
+      <button type="button" class="bet-btn b-even" data-type="even">Par (2x)</button>
+      <button type="button" class="bet-btn b-odd" data-type="odd">Impar (2x)</button>
+    </div>
+
+    <button type="button" class="spin-btn" id="spinBtn">Girar Ruleta (50 fichas)</button>
+    <div class="msg" id="msg">Elige tu apuesta y gira la rueda.</div>
+  </main>
+
+  <script>
+    const NUMBERS = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+    const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const balEl = document.getElementById("bal");
+    const spinBtn = document.getElementById("spinBtn");
+    const msgEl = document.getElementById("msg");
+
+    let balance = 1000, betType = "red", angle = 0, spinning = false;
+
+    function drawWheel(rot) {
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = 130;
+      const slice = (Math.PI * 2) / NUMBERS.length;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      NUMBERS.forEach((num, i) => {
+        const start = rot + i * slice - Math.PI / 2;
+        const end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = num === 0 ? "#16a34a" : REDS.has(num) ? "#dc2626" : "#111827";
+        ctx.fill();
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 9px system-ui";
+        ctx.textAlign = "right";
+        ctx.fillText(String(num), r - 8, 3);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.fillStyle = "#78350f";
+      ctx.fill();
+    }
+
+    document.querySelectorAll(".bet-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (spinning) return;
+        document.querySelectorAll(".bet-btn").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        betType = btn.dataset.type;
+      });
+    });
+
+    spinBtn.addEventListener("click", () => {
+      if (spinning) return;
+      if (balance < 50) balance = 500;
+      balance -= 50;
+      balEl.textContent = String(balance);
+      spinning = true;
+      spinBtn.disabled = true;
+      msgEl.textContent = "Girando...";
+
+      const targetIndex = Math.floor(Math.random() * NUMBERS.length);
+      const slice = (Math.PI * 2) / NUMBERS.length;
+      const extraSpins = Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
+      const targetAngle = extraSpins - (targetIndex + 0.5) * slice;
+      const startAngle = angle % (Math.PI * 2);
+      const duration = 3400;
+      const startTime = performance.now();
+
+      function frame(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        angle = startAngle + (targetAngle - startAngle) * ease;
+        drawWheel(angle);
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          spinning = false;
+          spinBtn.disabled = false;
+          const winNum = NUMBERS[targetIndex];
+          const isRed = REDS.has(winNum);
+          const won =
+            (betType === "red" && isRed) ||
+            (betType === "black" && winNum !== 0 && !isRed) ||
+            (betType === "even" && winNum !== 0 && winNum % 2 === 0) ||
+            (betType === "odd" && winNum % 2 === 1);
+
+          if (won) {
+            balance += 100;
+            msgEl.textContent = `Salió el ${winNum} (${winNum === 0 ? "Verde" : isRed ? "Rojo" : "Negro"}). ¡Ganaste 100 fichas!`;
+          } else {
+            msgEl.textContent = `Salió el ${winNum} (${winNum === 0 ? "Verde" : isRed ? "Rojo" : "Negro"}). Suerte en la próxima.`;
+          }
+          balEl.textContent = String(balance);
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+
+    drawWheel(0);
+  </script>
+</body>
+</html>

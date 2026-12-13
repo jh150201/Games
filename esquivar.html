@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esquiva Bloques</title>
+  <style>
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.97) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    body {
+      background: radial-gradient(circle at top, #131b29, #080b10);
+      color: #f8fafc;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+      gap: 14px;
+      animation: popIn 0.35s ease;
+    }
+    .top { width: 100%; max-width: 560px; display: flex; justify-content: space-between; align-items: center; }
+    .back-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .back-btn:hover { transform: translateX(-2px); border-color: #38bdf8; }
+    button.reset {
+      background: #38bdf8;
+      color: #06131c;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    canvas { background: #161b26; border: 1px solid #283142; border-radius: 12px; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a class="back-btn" href="index.html" target="_self">← Retroceder</a>
+    <span>Puntos: <strong id="pts">0</strong></span>
+    <button class="reset" id="btn" type="button">Reiniciar</button>
+  </div>
+  <canvas id="c" width="560" height="360"></canvas>
+  <p style="color:#94a3b8;font-size:0.85rem;">Usa ← → o mueve el cursor dentro del tablero.</p>
+  <script>
+    const c = document.getElementById("c");
+    const ctx = c.getContext("2d");
+    const ptsEl = document.getElementById("pts");
+    const btn = document.getElementById("btn");
+
+    let player, blocks, pts, running, keys = {}, tick = 0;
+
+    function init() {
+      player = { x: c.width / 2 - 30, y: c.height - 28, w: 60, h: 14 };
+      blocks = [];
+      pts = 0;
+      ptsEl.textContent = "0";
+      running = true;
+    }
+
+    function spawn() {
+      const size = 20 + Math.random() * 24;
+      blocks.push({ x: Math.random() * (c.width - size), y: -size, s: size, v: 2.5 + pts * 0.03 });
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (running) {
+        if (keys.ArrowLeft) player.x -= 6;
+        if (keys.ArrowRight) player.x += 6;
+        player.x = Math.max(0, Math.min(c.width - player.w, player.x));
+
+        tick++;
+        if (tick % 26 === 0) spawn();
+
+        for (let i = blocks.length - 1; i >= 0; i--) {
+          const b = blocks[i];
+          b.y += b.v;
+          const hit = player.x < b.x + b.s && player.x + player.w > b.x && player.y < b.y + b.s && player.y + player.h > b.y;
+          if (hit) { running = false; break; }
+          if (b.y > c.height) {
+            blocks.splice(i, 1);
+            pts++;
+            ptsEl.textContent = String(pts);
+          }
+        }
+      }
+
+      ctx.fillStyle = "#fb7185";
+      blocks.forEach((b) => ctx.fillRect(b.x, b.y, b.s, b.s));
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      if (!running) {
+        ctx.fillStyle = "rgba(12,15,22,0.72)";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 20px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(`Fin del juego · Puntos: ${pts}`, c.width / 2, c.height / 2);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (e) => (keys[e.key] = true));
+    window.addEventListener("keyup", (e) => (keys[e.key] = false));
+    c.addEventListener("mousemove", (e) => {
+      if (!running) return;
+      const r = c.getBoundingClientRect();
+      player.x = ((e.clientX - r.left) / r.width) * c.width - player.w / 2;
+    });
+    btn.addEventListener("click", init);
+
+    init();
+    loop();
+  </script>
+</body>
+</html>

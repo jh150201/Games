@@ -5,46 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pong Arcade</title>
   <style>
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body {
-      background: radial-gradient(circle at top, #131b29, #080b10);
-      color: #f8fafc;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px 14px;
-      gap: 12px;
-      animation: fadeSlide 0.35s ease;
-    }
-    .top { width: 100%; max-width: 640px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .back-btn {
-      background: #1e293b;
-      color: #38bdf8;
-      border: 1px solid #334155;
-      text-decoration: none;
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-      font-weight: 700;
-    }
+    body { background: radial-gradient(circle at top, #131b29, #080b10); color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 14px; gap: 12px; animation: fadeSlide 0.35s ease; }
+    .top { width: 100%; max-width: 640px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .back-btn { background: #1e293b; color: #38bdf8; border: 1px solid #334155; text-decoration: none; padding: 7px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 700; }
     .score { font-size: 0.95rem; font-weight: 700; }
     .score span { color: #38bdf8; }
-    button.reset {
-      background: #38bdf8;
-      color: #06131c;
-      border: none;
-      padding: 7px 13px;
-      border-radius: 8px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    button.reset { background: #38bdf8; color: #06131c; border: none; padding: 7px 13px; border-radius: 8px; font-weight: 800; cursor: pointer; }
     canvas { background: #090d14; border: 2px solid #38bdf8; border-radius: 12px; max-width: 100%; }
-    p { color: #94a3b8; font-size: 0.85rem; }
   </style>
 </head>
 <body>
@@ -54,120 +23,70 @@
     <button class="reset" id="resetBtn" type="button">Reiniciar</button>
   </div>
   <canvas id="pong" width="640" height="360"></canvas>
-  <p>Mueve tu pala con ↑ / ↓, W / S o deslizando el cursor. Primero a 7 gana.</p>
+  <script src="dificultad.js"></script>
   <script>
-    const canvas = document.getElementById("pong");
-    const ctx = canvas.getContext("2d");
-    const pScoreEl = document.getElementById("pScore");
-    const cScoreEl = document.getElementById("cScore");
-    const resetBtn = document.getElementById("resetBtn");
-
-    const PAD_W = 12, PAD_H = 72, WIN_SCORE = 7;
+    GameDifficulty.mount(".top");
+    const canvas = document.getElementById("pong"), ctx = canvas.getContext("2d");
+    const pScoreEl = document.getElementById("pScore"), cScoreEl = document.getElementById("cScore"), resetBtn = document.getElementById("resetBtn");
+    const MODES = {
+      facil: { ballSpeed: 3.8, cpuSpeed: 2.6, padH: 84 },
+      normal: { ballSpeed: 4.8, cpuSpeed: 4.0, padH: 72 },
+      dificil: { ballSpeed: 6.4, cpuSpeed: 5.8, padH: 56 }
+    };
     let playerY, cpuY, ball, pScore, cScore, keys = {}, winner;
 
     function resetBall(dirX = 1) {
-      ball = {
-        x: canvas.width / 2,
-        y: canvas.height / 2,
-        r: 8,
-        vx: 4.6 * dirX,
-        vy: (Math.random() * 2 - 1) * 3.4
-      };
+      const m = MODES[GameDifficulty.get()];
+      ball = { x: canvas.width / 2, y: canvas.height / 2, r: 8, vx: m.ballSpeed * dirX, vy: (Math.random() * 2 - 1) * 3.4 };
     }
 
     function init() {
-      playerY = canvas.height / 2 - PAD_H / 2;
-      cpuY = canvas.height / 2 - PAD_H / 2;
-      pScore = 0;
-      cScore = 0;
-      winner = null;
-      pScoreEl.textContent = "0";
-      cScoreEl.textContent = "0";
+      const m = MODES[GameDifficulty.get()];
+      playerY = canvas.height / 2 - m.padH / 2;
+      cpuY = canvas.height / 2 - m.padH / 2;
+      pScore = 0; cScore = 0; winner = null;
+      pScoreEl.textContent = "0"; cScoreEl.textContent = "0";
       resetBall(Math.random() < 0.5 ? -1 : 1);
     }
 
     function update() {
       if (winner) return;
-      if (keys.ArrowUp || keys.w) playerY -= 6;
-      if (keys.ArrowDown || keys.s) playerY += 6;
-      playerY = Math.max(4, Math.min(canvas.height - PAD_H - 4, playerY));
+      const m = MODES[GameDifficulty.get()];
+      if (keys.ArrowUp || keys.w) playerY -= 6.5;
+      if (keys.ArrowDown || keys.s) playerY += 6.5;
+      playerY = Math.max(4, Math.min(canvas.height - m.padH - 4, playerY));
 
-      const cpuCenter = cpuY + PAD_H / 2;
-      if (cpuCenter < ball.y - 10) cpuY += 3.9;
-      else if (cpuCenter > ball.y + 10) cpuY -= 3.9;
-      cpuY = Math.max(4, Math.min(canvas.height - PAD_H - 4, cpuY));
+      const cpuCenter = cpuY + m.padH / 2;
+      if (cpuCenter < ball.y - 8) cpuY += m.cpuSpeed;
+      else if (cpuCenter > ball.y + 8) cpuY -= m.cpuSpeed;
+      cpuY = Math.max(4, Math.min(canvas.height - m.padH - 4, cpuY));
 
-      ball.x += ball.vx;
-      ball.y += ball.vy;
+      ball.x += ball.vx; ball.y += ball.vy;
+      if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) ball.vy *= -1;
 
-      if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) {
-        ball.vy *= -1;
-      }
-
-      // Pala izquierda (jugador)
-      if (
-        ball.x - ball.r <= 26 + PAD_W &&
-        ball.x + ball.r >= 26 &&
-        ball.y >= playerY &&
-        ball.y <= playerY + PAD_H &&
-        ball.vx < 0
-      ) {
+      if (ball.x - ball.r <= 38 && ball.x + ball.r >= 26 && ball.y >= playerY && ball.y <= playerY + m.padH && ball.vx < 0) {
         ball.vx = Math.abs(ball.vx) * 1.05;
-        ball.vy += ((ball.y - (playerY + PAD_H / 2)) / (PAD_H / 2)) * 2.5;
+        ball.vy += ((ball.y - (playerY + m.padH / 2)) / (m.padH / 2)) * 2.5;
       }
-
-      // Pala derecha (CPU)
-      const cpuX = canvas.width - 26 - PAD_W;
-      if (
-        ball.x + ball.r >= cpuX &&
-        ball.x - ball.r <= cpuX + PAD_W &&
-        ball.y >= cpuY &&
-        ball.y <= cpuY + PAD_H &&
-        ball.vx > 0
-      ) {
+      const cpuX = canvas.width - 38;
+      if (ball.x + ball.r >= cpuX && ball.x - ball.r <= cpuX + 12 && ball.y >= cpuY && ball.y <= cpuY + m.padH && ball.vx > 0) {
         ball.vx = -Math.abs(ball.vx) * 1.05;
-        ball.vy += ((ball.y - (cpuY + PAD_H / 2)) / (PAD_H / 2)) * 2.2;
+        ball.vy += ((ball.y - (cpuY + m.padH / 2)) / (m.padH / 2)) * 2.2;
       }
 
-      if (ball.x < 0) {
-        cScore++;
-        cScoreEl.textContent = String(cScore);
-        if (cScore >= WIN_SCORE) winner = "Ganó la CPU";
-        else resetBall(1);
-      } else if (ball.x > canvas.width) {
-        pScore++;
-        pScoreEl.textContent = String(pScore);
-        if (pScore >= WIN_SCORE) winner = "¡Ganaste tú!";
-        else resetBall(-1);
-      }
+      if (ball.x < 0) { cScore++; cScoreEl.textContent = String(cScore); if (cScore >= 7) winner = "Ganó la CPU"; else resetBall(1); }
+      else if (ball.x > canvas.width) { pScore++; pScoreEl.textContent = String(pScore); if (pScore >= 7) winner = "¡Ganaste tú!"; else resetBall(-1); }
     }
 
     function draw() {
+      const m = MODES[GameDifficulty.get()];
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setLineDash([6, 8]);
-      ctx.strokeStyle = "rgba(148,163,184,0.28)";
-      ctx.beginPath();
-      ctx.moveTo(canvas.width / 2, 0);
-      ctx.lineTo(canvas.width / 2, canvas.height);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(26, playerY, PAD_W, PAD_H);
-      ctx.fillStyle = "#fb7185";
-      ctx.fillRect(canvas.width - 26 - PAD_W, cpuY, PAD_W, PAD_H);
-
-      ctx.fillStyle = "#fbbf24";
-      ctx.beginPath();
-      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(26, playerY, 12, m.padH);
+      ctx.fillStyle = "#fb7185"; ctx.fillRect(canvas.width - 38, cpuY, 12, m.padH);
+      ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
       if (winner) {
-        ctx.fillStyle = "rgba(8,11,16,0.75)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 24px system-ui";
-        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(8,11,16,0.75)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 24px system-ui"; ctx.textAlign = "center";
         ctx.fillText(winner, canvas.width / 2, canvas.height / 2);
       }
     }
@@ -175,20 +94,15 @@
     window.addEventListener("keydown", (e) => (keys[e.key] = true));
     window.addEventListener("keyup", (e) => (keys[e.key] = false));
     canvas.addEventListener("pointermove", (e) => {
+      const m = MODES[GameDifficulty.get()];
       const r = canvas.getBoundingClientRect();
       const y = ((e.clientY - r.top) / r.height) * canvas.height;
-      playerY = Math.max(4, Math.min(canvas.height - PAD_H - 4, y - PAD_H / 2));
+      playerY = Math.max(4, Math.min(canvas.height - m.padH - 4, y - m.padH / 2));
     });
     resetBtn.addEventListener("click", init);
-
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-
+    GameDifficulty.onChange(init);
     init();
-    loop();
+    (function loop() { update(); draw(); requestAnimationFrame(loop); })();
   </script>
 </body>
 </html>

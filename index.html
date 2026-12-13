@@ -41,7 +41,7 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 960px;
+      max-width: 1000px;
       animation: fadeUp 0.4s ease forwards;
     }
     header { text-align: center; margin-bottom: 28px; }
@@ -63,7 +63,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 16px;
     }
     .game-card {
@@ -107,12 +107,12 @@
   <main class="container">
     <header>
       <h1>Royal Casino & Arcade</h1>
-      <p class="sub">Elige un juego para abrirlo en esta misma ventana.</p>
+      <p class="sub">Haz clic en cualquier juego para abrirlo en esta misma ventana.</p>
     </header>
 
     <div class="section-label">Juegos de Casino</div>
     <section class="grid">
-      <a class="game-card" href="blackjack.html" target="_self">
+      <a class="game-card" href="games/blackjack.html" target="_self">
         <div>
           <span class="badge">CARTAS · ANIMADO</span>
           <h2>Blackjack 21</h2>
@@ -121,7 +121,7 @@
         <span class="open-label">Entrar a la mesa →</span>
       </a>
 
-      <a class="game-card" href="ruleta.html" target="_self">
+      <a class="game-card" href="games/ruleta.html" target="_self">
         <div>
           <span class="badge">MESA · GIRO</span>
           <h2>Ruleta Europea</h2>
@@ -130,7 +130,7 @@
         <span class="open-label">Entrar a la mesa →</span>
       </a>
 
-      <a class="game-card" href="tragamonedas.html" target="_self">
+      <a class="game-card" href="games/tragamonedas.html" target="_self">
         <div>
           <span class="badge">SLOTS · 3 RODILLOS</span>
           <h2>Tragamonedas Royal</h2>
@@ -140,9 +140,72 @@
       </a>
     </section>
 
-    <div class="section-label">Juegos Arcade</div>
+    <div class="section-label">Juegos Clásicos, Deportes y Arcade</div>
     <section class="grid">
-      <a class="game-card" href="esquivar.html" target="_self">
+      <a class="game-card" href="games/billar.html" target="_self">
+        <div>
+          <span class="badge arcade">MESA · FÍSICA</span>
+          <h2>Billar Pool</h2>
+          <p>Apunta con el ratón desde la bola blanca y emboca las bolas de color.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="games/pong.html" target="_self">
+        <div>
+          <span class="badge arcade">DEPORTES</span>
+          <h2>Pong Arcade</h2>
+          <p>Devuelve la pelota con tu pala y supera a la computadora a 7 puntos.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="games/pacman.html" target="_self">
+        <div>
+          <span class="badge arcade">CLÁSICO · LABERINTO</span>
+          <h2>Pac-Man</h2>
+          <p>Recorre el laberinto, come píldoras y esquiva fantasmas.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="games/snake.html" target="_self">
+        <div>
+          <span class="badge arcade">CLÁSICO</span>
+          <h2>Snake</h2>
+          <p>Crece comiendo objetivos sin chocar contra los bordes ni tu cola.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="games/tres-en-raya.html" target="_self">
+        <div>
+          <span class="badge arcade">TABLERO</span>
+          <h2>Tres en Raya</h2>
+          <p>Alinea tres X o tres O antes que tu rival en el tablero de 3×3.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="games/buscaminas.html" target="_self">
+        <div>
+          <span class="badge arcade">ESTRATEGIA</span>
+          <h2>Buscaminas</h2>
+          <p>Descubre las casillas seguras usando las pistas numéricas sin detonar minas.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="games/ahorcado.html" target="_self">
+        <div>
+          <span class="badge arcade">PALABRAS</span>
+          <h2>Ahorcado</h2>
+          <p>Adivina la palabra oculta letra por letra antes de perder los 6 intentos.</p>
+        </div>
+        <span class="open-label arcade">Abrir juego →</span>
+      </a>
+
+      <a class="game-card" href="games/esquivar.html" target="_self">
         <div>
           <span class="badge arcade">ARCADE</span>
           <h2>Esquiva Bloques</h2>
@@ -151,7 +214,7 @@
         <span class="open-label arcade">Abrir juego →</span>
       </a>
 
-      <a class="game-card" href="reflejos.html" target="_self">
+      <a class="game-card" href="games/reflejos.html" target="_self">
         <div>
           <span class="badge arcade">VELOCIDAD</span>
           <h2>Test de Reflejos</h2>
@@ -160,7 +223,7 @@
         <span class="open-label arcade">Abrir juego →</span>
       </a>
 
-      <a class="game-card" href="memoria.html" target="_self">
+      <a class="game-card" href="games/memoria.html" target="_self">
         <div>
           <span class="badge arcade">PUZLE</span>
           <h2>Parejas de Memoria</h2>

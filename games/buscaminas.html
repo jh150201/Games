@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscaminas</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #131b29, #080b10);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px;
+      gap: 12px;
+      animation: fadeSlide 0.35s ease;
+    }
+    .top { width: 100%; max-width: 390px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .back-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      text-decoration: none;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    button.btn {
+      background: #38bdf8;
+      color: #06131c;
+      border: none;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button.btn.flag-on { background: #fbbf24; }
+    .grid { display: grid; grid-template-columns: repeat(9, 36px); gap: 4px; }
+    .tile {
+      width: 36px;
+      height: 36px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .tile:active { transform: scale(0.93); }
+    .tile.open { background: #0f172a; border-color: #1e293b; cursor: default; }
+    .tile.mine { background: #dc2626; }
+    .status { font-weight: 700; color: #fbbf24; min-height: 22px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+    <button class="btn" id="flagBtn" type="button">Bandera: OFF</button>
+    <button class="btn" id="resetBtn" type="button">Reiniciar</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="status" id="status">9x9 · 10 minas</div>
+
+  <script>
+    const ROWS = 9, COLS = 9, MINES = 10;
+    const gridEl = document.getElementById("grid");
+    const statusEl = document.getElementById("status");
+    const flagBtn = document.getElementById("flagBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let board, flagMode, ended;
+
+    function init() {
+      flagMode = false;
+      ended = false;
+      flagBtn.textContent = "Bandera: OFF";
+      flagBtn.classList.remove("flag-on");
+      statusEl.textContent = "9x9 · 10 minas";
+
+      board = Array.from({ length: ROWS }, () =>
+        Array.from({ length: COLS }, () => ({ mine: false, open: false, flag: false, count: 0 }))
+      );
+
+      let placed = 0;
+      while (placed < MINES) {
+        const r = Math.floor(Math.random() * ROWS);
+        const c = Math.floor(Math.random() * COLS);
+        if (!board[r][c].mine) {
+          board[r][c].mine = true;
+          placed++;
+        }
+      }
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (board[r][c].mine) continue;
+          let cnt = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[nr][nc].mine) cnt++;
+            }
+          }
+          board[r][c].count = cnt;
+        }
+      }
+      render();
+    }
+
+    function openTile(r, c) {
+      if (ended || r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+      const cell = board[r][c];
+      if (cell.open || cell.flag) return;
+      cell.open = true;
+
+      if (cell.mine) {
+        ended = true;
+        statusEl.textContent = "¡Pisaste una mina! Game Over.";
+        render(true);
+        return;
+      }
+
+      if (cell.count === 0) {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr !== 0 || dc !== 0) openTile(r + dr, c + dc);
+          }
+        }
+      }
+
+      const safeLeft = board.flat().filter((t) => !t.mine && !t.open).length;
+      if (safeLeft === 0) {
+        ended = true;
+        statusEl.textContent = "¡Ganaste! Limpiaste el tablero.";
+      }
+      render();
+    }
+
+    function toggleFlag(r, c) {
+      if (ended || board[r][c].open) return;
+      board[r][c].flag = !board[r][c].flag;
+      render();
+    }
+
+    function render(revealAll = false) {
+      gridEl.innerHTML = "";
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tile";
+
+          if (cell.open || (revealAll && cell.mine)) {
+            btn.classList.add("open");
+            if (cell.mine) {
+              btn.classList.add("mine");
+              btn.textContent = "💣";
+            } else if (cell.count > 0) {
+              btn.textContent = String(cell.count);
+            }
+          } else if (cell.flag) {
+            btn.textContent = "🚩";
+          }
+
+          btn.addEventListener("click", () => {
+            if (flagMode) toggleFlag(r, c);
+            else openTile(r, c);
+          });
+          btn.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            toggleFlag(r, c);
+          });
+          gridEl.appendChild(btn);
+        }
+      }
+    }
+
+    flagBtn.addEventListener("click", () => {
+      flagMode = !flagMode;
+      flagBtn.textContent = flagMode ? "Bandera: ON" : "Bandera: OFF";
+      flagBtn.classList.toggle("flag-on", flagMode);
+    });
+    resetBtn.addEventListener("click", init);
+
+    init();
+  </script>
+</body>
+</html>

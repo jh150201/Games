@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pac-Man Arcade</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #131b29, #080b10);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: #131924;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      animation: fadeSlide 0.35s ease;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .back-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .back-btn:hover { transform: translateX(-2px); border-color: #38bdf8; }
+    .hud {
+      display: flex;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: #94a3b8;
+    }
+    .hud strong { color: #fbbf24; }
+    button.reset {
+      background: #38bdf8;
+      color: #06131c;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: #05070c;
+      border: 2px solid #1d4ed8;
+      border-radius: 12px;
+      max-width: 100%;
+      height: auto;
+    }
+    .status {
+      margin-top: 10px;
+      font-weight: 700;
+      color: #fbbf24;
+      min-height: 22px;
+      font-size: 0.94rem;
+    }
+    .dpad {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+      justify-content: center;
+    }
+    .dpad button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dpad button:active { background: #38bdf8; color: #06131c; }
+    .up { grid-column: 2; grid-row: 1; }
+    .left { grid-column: 1; grid-row: 2; }
+    .down { grid-column: 2; grid-row: 2; }
+    .right { grid-column: 3; grid-row: 2; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top">
+      <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+      <div class="hud">
+        <span>Puntos: <strong id="score">0</strong></span>
+        <span>Vidas: <strong id="lives">3</strong></span>
+      </div>
+      <button class="reset" id="resetBtn" type="button">Reiniciar</button>
+    </div>
+
+    <canvas id="game" width="456" height="456"></canvas>
+    <div class="status" id="status">Usa las flechas o WASD para moverte.</div>
+
+    <div class="dpad" aria-label="Controles táctiles">
+      <button type="button" class="up" data-dir="0,-1">▲</button>
+      <button type="button" class="left" data-dir="-1,0">◄</button>
+      <button type="button" class="down" data-dir="0,1">▼</button>
+      <button type="button" class="right" data-dir="1,0">►</button>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const livesEl = document.getElementById("lives");
+    const statusEl = document.getElementById("status");
+    const resetBtn = document.getElementById("resetBtn");
+
+    // 1 = pared, 0 = punto, 2 = píldora poder, 3 = vacío
+    const BASE_MAP = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,2,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2,1],
+      [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,0,1],
+      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+      [1,1,1,1,0,1,1,1,3,1,3,1,1,1,0,1,1,1,1],
+      [1,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,1],
+      [1,1,1,1,0,1,3,1,1,3,1,1,3,1,0,1,1,1,1],
+      [3,3,3,3,0,3,3,1,3,3,3,1,3,3,0,3,3,3,3],
+      [1,1,1,1,0,1,3,1,1,1,1,1,3,1,0,1,1,1,1],
+      [1,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,1],
+      [1,1,1,1,0,1,3,1,1,1,1,1,3,1,0,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+      [1,2,0,1,0,0,0,0,0,3,0,0,0,0,0,1,0,2,1],
+      [1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1],
+      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    const TILE = 24;
+    const ROWS = BASE_MAP.length;
+    const COLS = BASE_MAP[0].length;
+
+    let map, score, lives, powerTimer, gameOver, won, tick = 0;
+    let player, ghosts;
+
+    function cloneMap() {
+      return BASE_MAP.map((row) => [...row]);
+    }
+
+    function resetPositions() {
+      player = { x: 9, y: 15, dx: 0, dy: 0, nextDx: 0, nextDy: 0 };
+      ghosts = [
+        { x: 9, y: 8, dx: 0, dy: -1, color: "#ef4444", homeX: 9, homeY: 9 },
+        { x: 8, y: 9, dx: 1, dy: 0, color: "#f472b6", homeX: 8, homeY: 9 },
+        { x: 10, y: 9, dx: -1, dy: 0, color: "#22d3ee", homeX: 10, homeY: 9 },
+        { x: 9, y: 9, dx: 0, dy: -1, color: "#fb923c", homeX: 9, homeY: 9 }
+      ];
+    }
+
+    function initGame() {
+      map = cloneMap();
+      score = 0;
+      lives = 3;
+      powerTimer = 0;
+      gameOver = false;
+      won = false;
+      scoreEl.textContent = "0";
+      livesEl.textContent = "3";
+      statusEl.textContent = "¡Come todos los puntos!";
+      resetPositions();
+    }
+
+    function isWall(x, y) {
+      if (y === 9 && (x < 0 || x >= COLS)) return false;
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return true;
+      return map[y][x] === 1;
+    }
+
+    function wrapX(x) {
+      if (x < 0) return COLS - 1;
+      if (x >= COLS) return 0;
+      return x;
+    }
+
+    function remainingDots() {
+      let count = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (map[r][c] === 0 || map[r][c] === 2) count++;
+        }
+      }
+      return count;
+    }
+
+    function stepPlayer() {
+      if (!isWall(player.x + player.nextDx, player.y + player.nextDy)) {
+        player.dx = player.nextDx;
+        player.dy = player.nextDy;
+      }
+      if (!isWall(player.x + player.dx, player.y + player.dy)) {
+        player.x = wrapX(player.x + player.dx);
+        player.y += player.dy;
+      }
+
+      const cell = map[player.y][player.x];
+      if (cell === 0) {
+        map[player.y][player.x] = 3;
+        score += 10;
+        scoreEl.textContent = String(score);
+      } else if (cell === 2) {
+        map[player.y][player.x] = 3;
+        score += 50;
+        powerTimer = 45;
+        scoreEl.textContent = String(score);
+        statusEl.textContent = "¡Modo poder! Come a los fantasmas.";
+      }
+
+      if (remainingDots() === 0) {
+        won = true;
+        statusEl.textContent = `¡Nivel completado! Puntos finales: ${score}`;
+      }
+    }
+
+    function stepGhosts() {
+      const dirs = [
+        { dx: 1, dy: 0 },
+        { dx: -1, dy: 0 },
+        { dx: 0, dy: 1 },
+        { dx: 0, dy: -1 }
+      ];
+
+      for (const g of ghosts) {
+        const options = dirs.filter((d) => {
+          if (d.dx === -g.dx && d.dy === -g.dy) return false;
+          return !isWall(g.x + d.dx, g.y + d.dy);
+        });
+
+        let chosen = options[Math.floor(Math.random() * options.length)];
+        if (!chosen) {
+          const fallback = dirs.filter((d) => !isWall(g.x + d.dx, g.y + d.dy));
+          chosen = fallback[0] || { dx: 0, dy: 0 };
+        } else if (options.length > 1 && Math.random() < 0.65) {
+          options.sort((a, b) => {
+            const da = Math.hypot(g.x + a.dx - player.x, g.y + a.dy - player.y);
+            const db = Math.hypot(g.x + b.dx - player.x, g.y + b.dy - player.y);
+            return powerTimer > 0 ? db - da : da - db;
+          });
+          chosen = options[0];
+        }
+
+        g.dx = chosen.dx;
+        g.dy = chosen.dy;
+        g.x = wrapX(g.x + g.dx);
+        g.y += g.dy;
+      }
+    }
+
+    function checkCollisions() {
+      for (const g of ghosts) {
+        if (g.x === player.x && g.y === player.y) {
+          if (powerTimer > 0) {
+            score += 200;
+            scoreEl.textContent = String(score);
+            g.x = g.homeX;
+            g.y = g.homeY;
+            statusEl.textContent = "+200 puntos por fantasma.";
+          } else {
+            lives--;
+            livesEl.textContent = String(lives);
+            if (lives <= 0) {
+              gameOver = true;
+              statusEl.textContent = `Game Over · Puntos: ${score}`;
+            } else {
+              statusEl.textContent = "Te atraparon. Sigue jugando.";
+              resetPositions();
+            }
+            return;
+          }
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const val = map[r][c];
+          const px = c * TILE;
+          const py = r * TILE;
+
+          if (val === 1) {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
+          } else if (val === 0) {
+            ctx.fillStyle = "#fde68a";
+            ctx.beginPath();
+            ctx.arc(px + TILE / 2, py + TILE / 2, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (val === 2) {
+            const pulse = 5 + Math.sin(tick * 0.2) * 1.4;
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(px + TILE / 2, py + TILE / 2, pulse, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Dibujar Pac-Man animado
+      const cx = player.x * TILE + TILE / 2;
+      const cy = player.y * TILE + TILE / 2;
+      let baseAngle = 0;
+      if (player.dx === -1) baseAngle = Math.PI;
+      if (player.dy === -1) baseAngle = -Math.PI / 2;
+      if (player.dy === 1) baseAngle = Math.PI / 2;
+
+      const mouth = 0.22 + Math.abs(Math.sin(tick * 0.28)) * 0.25;
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, TILE / 2 - 2, baseAngle + mouth, baseAngle + Math.PI * 2 - mouth);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dibujar fantasmas
+      for (const g of ghosts) {
+        const gx = g.x * TILE + TILE / 2;
+        const gy = g.y * TILE + TILE / 2;
+        ctx.fillStyle = powerTimer > 0 ? "#3b82f6" : g.color;
+        ctx.beginPath();
+        ctx.arc(gx, gy - 1, TILE / 2 - 3, Math.PI, 0);
+        ctx.lineTo(gx + TILE / 2 - 3, gy + TILE / 2 - 2);
+        ctx.lineTo(gx - TILE / 2 + 3, gy + TILE / 2 - 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(gx - 3, gy - 2, 2.2, 0, Math.PI * 2);
+        ctx.arc(gx + 3, gy - 2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function setDir(dx, dy) {
+      player.nextDx = dx;
+      player.nextDy = dy;
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "arrowup" || k === "w") { e.preventDefault(); setDir(0, -1); }
+      if (k === "arrowdown" || k === "s") { e.preventDefault(); setDir(0, 1); }
+      if (k === "arrowleft" || k === "a") { e.preventDefault(); setDir(-1, 0); }
+      if (k === "arrowright" || k === "d") { e.preventDefault(); setDir(1, 0); }
+    });
+
+    document.querySelectorAll(".dpad button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [dx, dy] = btn.dataset.dir.split(",").map(Number);
+        setDir(dx, dy);
+      });
+    });
+
+    resetBtn.addEventListener("click", initGame);
+
+    function loop() {
+      tick++;
+      if (!gameOver && !won && tick % 9 === 0) {
+        if (powerTimer > 0) powerTimer--;
+        stepPlayer();
+        checkCollisions();
+        if (!gameOver && !won) {
+          stepGhosts();
+          checkCollisions();
+        }
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    initGame();
+    loop();
+  </script>
+</body>
+</html>

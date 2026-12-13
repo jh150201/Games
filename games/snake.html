@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snake Arcade</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #131b29, #080b10);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px;
+      gap: 12px;
+      animation: fadeSlide 0.35s ease;
+    }
+    .top { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; }
+    .back-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    button.reset {
+      background: #22c55e;
+      color: #052e16;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    canvas { background: #090d14; border: 2px solid #22c55e; border-radius: 12px; max-width: 100%; }
+    p { color: #94a3b8; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+    <span>Puntos: <strong id="pts" style="color:#4ade80">0</strong></span>
+    <button class="reset" id="reset" type="button">Reiniciar</button>
+  </div>
+  <canvas id="s" width="400" height="400"></canvas>
+  <p>Flechas o WASD para moverte.</p>
+  <script>
+    const c = document.getElementById("s");
+    const ctx = c.getContext("2d");
+    const ptsEl = document.getElementById("pts");
+    const resetBtn = document.getElementById("reset");
+
+    const GRID = 20, SIZE = c.width / GRID;
+    let snake, dir, nextDir, food, pts, dead, tick = 0;
+
+    function randomFood() {
+      return { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+    }
+
+    function init() {
+      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      food = randomFood();
+      pts = 0;
+      dead = false;
+      ptsEl.textContent = "0";
+    }
+
+    function step() {
+      if (dead) return;
+      dir = nextDir;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID || snake.some((s) => s.x === head.x && s.y === head.y)) {
+        dead = true;
+        return;
+      }
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        pts += 10;
+        ptsEl.textContent = String(pts);
+        food = randomFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillRect(food.x * SIZE + 2, food.y * SIZE + 2, SIZE - 4, SIZE - 4);
+
+      snake.forEach((seg, i) => {
+        ctx.fillStyle = i === 0 ? "#4ade80" : "#16a34a";
+        ctx.fillRect(seg.x * SIZE + 1, seg.y * SIZE + 1, SIZE - 2, SIZE - 2);
+      });
+
+      if (dead) {
+        ctx.fillStyle = "rgba(8,11,16,0.72)";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 20px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(`Game Over · Puntos: ${pts}`, c.width / 2, c.height / 2);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if ((k === "arrowup" || k === "w") && dir.y !== 1) nextDir = { x: 0, y: -1 };
+      if ((k === "arrowdown" || k === "s") && dir.y !== -1) nextDir = { x: 0, y: 1 };
+      if ((k === "arrowleft" || k === "a") && dir.x !== 1) nextDir = { x: -1, y: 0 };
+      if ((k === "arrowright" || k === "d") && dir.x !== -1) nextDir = { x: 1, y: 0 };
+    });
+
+    resetBtn.addEventListener("click", init);
+
+    function loop() {
+      tick++;
+      if (tick % 8 === 0) step();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    init();
+    loop();
+  </script>
+</body>
+</html>

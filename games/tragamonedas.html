@@ -9,10 +9,9 @@
       from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    @keyframes reelPop {
-      0% { transform: scale(0.92); }
-      60% { transform: scale(1.06); }
-      100% { transform: scale(1); }
+    @keyframes winFlash {
+      0%, 100% { box-shadow: inset 0 12px 14px -6px rgba(0,0,0,0.45), inset 0 -12px 14px -6px rgba(0,0,0,0.45), 0 0 0px #fbbf24; }
+      50% { box-shadow: inset 0 12px 14px -6px rgba(0,0,0,0.45), inset 0 -12px 14px -6px rgba(0,0,0,0.45), 0 0 18px #fbbf24; }
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     body {
@@ -33,6 +32,7 @@
       padding: 24px;
       text-align: center;
       animation: fadeSlide 0.35s ease;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
     }
     .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 0.92rem; }
     .back-btn {
@@ -47,28 +47,71 @@
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
     .back-btn:hover { transform: translateX(-2px); border-color: #fbbf24; }
-    .reels {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
+    
+    .reels-wrapper {
+      position: relative;
       background: #090d14;
       padding: 16px;
       border-radius: 14px;
       border: 1px solid #334155;
       margin-bottom: 18px;
     }
+    /* Línea central de pago */
+    .reels-wrapper::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 50%;
+      height: 2px;
+      background: rgba(251, 191, 36, 0.35);
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+    .reels {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
     .reel {
-      height: 100px;
-      background: #f8fafc;
+      height: 110px;
+      background: linear-gradient(180deg, #cbd5e1 0%, #f8fafc 20%, #f8fafc 80%, #cbd5e1 100%);
       color: #0f172a;
       border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      /* Sombra interna para dar efecto de cilindro 3D */
+      box-shadow: inset 0 14px 14px -6px rgba(0, 0, 0, 0.5), inset 0 -14px 14px -6px rgba(0, 0, 0, 0.5);
+    }
+    .reel.winner {
+      animation: winFlash 0.6s ease 2;
+    }
+    .reel-strip {
+      display: flex;
+      flex-direction: column;
+      will-change: transform, filter;
+    }
+    .symbol {
+      height: 110px;
+      min-height: 110px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2.6rem;
+      font-size: 2.8rem;
       font-weight: 900;
+      user-select: none;
     }
-    .reel.landed { animation: reelPop 0.25s ease; }
+    /* Colores por símbolo para mayor realismo */
+    .sym-7 { color: #dc2626; text-shadow: 0 2px 4px rgba(220,38,38,0.25); }
+    .sym-star { color: #eab308; }
+    .sym-red { color: #e11d48; }
+    .sym-black { color: #1e293b; }
+
+    /* Desenfoque de movimiento mientras gira rápido */
+    .reel.spinning .reel-strip {
+      filter: blur(1.8px);
+    }
+
     button.spin {
       width: 100%;
       background: linear-gradient(180deg, #fbbf24, #d97706);
@@ -79,11 +122,14 @@
       font-size: 1.05rem;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s ease;
+      box-shadow: 0 4px 0 #92400e;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
-    button.spin:hover:not(:disabled) { transform: translateY(-2px); }
-    button.spin:disabled { opacity: 0.45; cursor: not-allowed; }
-    .msg { margin-top: 14px; font-weight: 700; color: #fbbf24; min-height: 24px; }
+    button.spin:hover:not(:disabled) { transform: translateY(-1px); }
+    button.spin:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #92400e; }
+    button.spin:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: translateY(3px); }
+    
+    .msg { margin-top: 16px; font-weight: 700; color: #fbbf24; min-height: 24px; }
     .paytable { margin-top: 14px; font-size: 0.82rem; color: #94a3b8; }
   </style>
 </head>
@@ -94,10 +140,12 @@
       <span>Fichas: <strong id="bal" style="color:#fbbf24">1000</strong></span>
     </div>
 
-    <div class="reels">
-      <div class="reel" id="r0">7</div>
-      <div class="reel" id="r1">★</div>
-      <div class="reel" id="r2">♦</div>
+    <div class="reels-wrapper">
+      <div class="reels">
+        <div class="reel" id="r0"><div class="reel-strip"></div></div>
+        <div class="reel" id="r1"><div class="reel-strip"></div></div>
+        <div class="reel" id="r2"><div class="reel-strip"></div></div>
+      </div>
     </div>
 
     <button class="spin" id="spinBtn" type="button">Tirar Palanca (25 fichas)</button>
@@ -107,12 +155,35 @@
 
   <script>
     const ICONS = ["7", "★", "♦", "♠", "♣", "♥"];
+    const SYMBOL_HEIGHT = 110;
     const reels = [document.getElementById("r0"), document.getElementById("r1"), document.getElementById("r2")];
+    const strips = reels.map(r => r.querySelector(".reel-strip"));
     const balEl = document.getElementById("bal");
     const spinBtn = document.getElementById("spinBtn");
     const msgEl = document.getElementById("msg");
 
-    let balance = 1000, spinning = false;
+    let balance = 1000;
+    let spinning = false;
+    let currentSymbols = ["7", "★", "♦"];
+
+    function getSymbolClass(sym) {
+      if (sym === "7") return "sym-7";
+      if (sym === "★") return "sym-star";
+      if (sym === "♦" || sym === "♥") return "sym-red";
+      return "sym-black";
+    }
+
+    function createSymbolEl(sym) {
+      const div = document.createElement("div");
+      div.className = `symbol ${getSymbolClass(sym)}`;
+      div.textContent = sym;
+      return div;
+    }
+
+    // Inicializar vista con los símbolos iniciales
+    strips.forEach((strip, idx) => {
+      strip.appendChild(createSymbolEl(currentSymbols[idx]));
+    });
 
     spinBtn.addEventListener("click", () => {
       if (spinning) return;
@@ -129,38 +200,79 @@
         ICONS[Math.floor(Math.random() * ICONS.length)]
       ];
 
-      reels.forEach((el) => el.classList.remove("landed"));
+      reels.forEach((reel, idx) => {
+        reel.classList.remove("winner");
+        const strip = strips[idx];
+        
+        // Cantidad de símbolos que pasarán (cada rodillo gira un poco más que el anterior)
+        const steps = 18 + idx * 7;
+        const sequence = [];
 
-      const timers = reels.map((el, idx) =>
-        setInterval(() => {
-          el.textContent = ICONS[Math.floor(Math.random() * ICONS.length)];
-        }, 70 + idx * 15)
-      );
+        // El primer elemento arriba será el resultado final (hacia donde caerá la tira)
+        sequence.push(finals[idx]);
 
-      [700, 1150, 1600].forEach((stopTime, idx) => {
+        // Rellenamos símbolos intermedios aleatorios
+        for (let i = 1; i < steps; i++) {
+          sequence.push(ICONS[Math.floor(Math.random() * ICONS.length)]);
+        }
+
+        // El último elemento abajo es el símbolo que estaba visible antes de girar
+        sequence.push(currentSymbols[idx]);
+
+        // Reconstruir tira sin transición y posicionarla mostrando el símbolo actual (abajo)
+        strip.style.transition = "none";
+        strip.innerHTML = "";
+        sequence.forEach(sym => strip.appendChild(createSymbolEl(sym)));
+
+        const startOffset = -(sequence.length - 1) * SYMBOL_HEIGHT;
+        strip.style.transform = `translateY(${startOffset}px)`;
+
+        // Forzar reflow del navegador para aplicar la posición inicial
+        strip.offsetHeight;
+
+        // Duración progresiva por rodillo
+        const duration = 1.2 + idx * 0.45;
+        reel.classList.add("spinning");
+
+        // Animar caída hacia Y = 0 con curva de rebote mecánico al frenar
+        strip.style.transition = `transform ${duration}s cubic-bezier(0.15, 0.88, 0.25, 1.04)`;
+        strip.style.transform = "translateY(0px)";
+
+        // Quitar desenfoque justo antes de que empiece a frenar
         setTimeout(() => {
-          clearInterval(timers[idx]);
-          reels[idx].textContent = finals[idx];
-          reels[idx].classList.add("landed");
-          if (idx === 2) {
+          reel.classList.remove("spinning");
+        }, duration * 750);
+
+        // Al terminar el último rodillo
+        if (idx === 2) {
+          setTimeout(() => {
+            currentSymbols = [...finals];
             spinning = false;
             spinBtn.disabled = false;
-            const [a, b, c] = finals;
-            if (a === b && b === c) {
-              const prize = a === "7" ? 500 : 150;
-              balance += prize;
-              msgEl.textContent = `¡PREMIO MAYOR! Ganaste ${prize} fichas.`;
-            } else if (a === b || b === c || a === c) {
-              balance += 40;
-              msgEl.textContent = "Dos iguales: ganaste 40 fichas.";
-            } else {
-              msgEl.textContent = "Sin premio esta vez.";
-            }
-            balEl.textContent = String(balance);
-          }
-        }, stopTime);
+            evaluateWin(finals);
+          }, duration * 1000 + 50);
+        }
       });
     });
+
+    function evaluateWin(finals) {
+      const [a, b, c] = finals;
+      if (a === b && b === c) {
+        const prize = a === "7" ? 500 : 150;
+        balance += prize;
+        msgEl.textContent = `¡PREMIO MAYOR! Ganaste ${prize} fichas.`;
+        reels.forEach(r => r.classList.add("winner"));
+      } else if (a === b || b === c || a === c) {
+        balance += 40;
+        msgEl.textContent = "Dos iguales: ganaste 40 fichas.";
+        if (a === b) { reels[0].classList.add("winner"); reels[1].classList.add("winner"); }
+        if (b === c) { reels[1].classList.add("winner"); reels[2].classList.add("winner"); }
+        if (a === c) { reels[0].classList.add("winner"); reels[2].classList.add("winner"); }
+      } else {
+        msgEl.textContent = "Sin premio esta vez.";
+      }
+      balEl.textContent = String(balance);
+    }
   </script>
 </body>
 </html>

@@ -3,164 +3,321 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tragamonedas Royal</title>
+  <title>Tragamonedas Royal — Casino Edition</title>
   <style>
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
     }
     @keyframes winFlash {
-      0%, 100% { box-shadow: inset 0 12px 14px -6px rgba(0,0,0,0.45), inset 0 -12px 14px -6px rgba(0,0,0,0.45), 0 0 0px #fbbf24; }
-      50% { box-shadow: inset 0 12px 14px -6px rgba(0,0,0,0.45), inset 0 -12px 14px -6px rgba(0,0,0,0.45), 0 0 18px #fbbf24; }
+      0%, 100% {
+        box-shadow:
+          inset 0 16px 18px -6px rgba(0, 0, 0, 0.65),
+          inset 0 -16px 18px -6px rgba(0, 0, 0, 0.65),
+          0 0 0 0 rgba(251, 191, 36, 0);
+      }
+      50% {
+        box-shadow:
+          inset 0 16px 18px -6px rgba(0, 0, 0, 0.55),
+          inset 0 -16px 18px -6px rgba(0, 0, 0, 0.55),
+          0 0 22px 4px rgba(251, 191, 36, 0.85);
+      }
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    @keyframes bulbPulse {
+      0%, 100% {
+        opacity: 0.45;
+        box-shadow: 0 0 4px rgba(251, 191, 36, 0.3);
+      }
+      50% {
+        opacity: 1;
+        box-shadow: 0 0 10px #fde047, 0 0 16px rgba(251, 191, 36, 0.75);
+      }
+    }
+    @keyframes marqueeGlow {
+      0%, 100% { text-shadow: 0 0 10px rgba(251, 191, 36, 0.45), 0 2px 3px rgba(0, 0, 0, 0.9); }
+      50% { text-shadow: 0 0 18px rgba(253, 224, 71, 0.9), 0 2px 3px rgba(0, 0, 0, 0.9); }
+    }
+    @keyframes coinBurst {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.55) rotate(0deg);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) - 48px)) scale(1.08) rotate(calc(var(--rot) * 0.35));
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), calc(var(--fall) + 90px)) scale(0.92) rotate(var(--rot));
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
     body {
-      background: radial-gradient(circle at top, #1e1b4b, #080b10);
+      background:
+        radial-gradient(circle at 50% 0%, #311042 0%, #120b24 45%, #06070c 100%);
       color: #f8fafc;
       min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 20px;
+      padding: 28px 20px;
+      overflow-x: hidden;
     }
 
-    .cabinet {
-      display: flex;
-      align-items: flex-end;
-      gap: 14px;
-      max-width: 520px;
-      width: 100%;
-      justify-content: center;
-      animation: fadeSlide 0.35s ease;
-    }
-
-    .machine {
-      width: 100%;
-      max-width: 460px;
-      background: #131924;
-      border: 2px solid #fbbf24;
-      border-radius: 20px;
-      padding: 24px;
-      text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-      position: relative;
-      z-index: 2;
-    }
-
-    /* Palanca lateral interactiva */
-    .lever-assembly {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 58px;
-      user-select: none;
-      touch-action: none;
-      z-index: 1;
-    }
-    .lever-mount {
-      width: 16px;
-      height: 54px;
-      background: linear-gradient(90deg, #475569, #94a3b8, #334155);
-      border: 1px solid #1e293b;
-      border-left: none;
-      border-radius: 0 8px 8px 0;
-      box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.5);
-    }
-    .lever-pivot {
-      position: relative;
-      width: 24px;
-      height: 120px;
-      margin-top: -36px;
-      transform-origin: 50% 22px;
-      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-      cursor: grab;
-    }
-    .lever-pivot.dragging {
-      transition: none;
-      cursor: grabbing;
-    }
-    .lever-pivot.disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
+    /* Capa de monedas de casino saliendo de la máquina */
+    .coin-fx-layer {
+      position: fixed;
+      inset: 0;
       pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
     }
-    .lever-arm {
+    .casino-coin {
       position: absolute;
-      left: 50%;
-      bottom: 18px;
-      width: 8px;
-      height: 86px;
-      transform: translateX(-50%);
-      background: linear-gradient(90deg, #94a3b8, #f8fafc, #64748b);
-      border-radius: 999px;
-      box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.6);
-    }
-    .lever-knob {
-      position: absolute;
-      left: 50%;
-      top: 0;
       width: 34px;
       height: 34px;
-      transform: translateX(-50%);
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 28%, #fca5a5, #dc2626 55%, #7f1d1d 100%);
-      border: 2px solid #fbbf24;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.35);
-      transition: transform 0.15s ease;
+      background:
+        radial-gradient(circle at 30% 28%, #fef08a 0%, #fbbf24 48%, #b45309 92%, #78350f 100%);
+      border: 2px dashed #fef9c3;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.55),
+        inset 0 0 0 3px rgba(180, 83, 9, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #78350f;
+      text-shadow: 0 1px 0 rgba(254, 249, 195, 0.7);
+      animation: coinBurst var(--dur, 1.35s) cubic-bezier(0.2, 0.75, 0.35, 1) forwards;
     }
-    .lever-pivot:hover:not(.disabled) .lever-knob {
-      transform: translateX(-50%) scale(1.06);
+    .casino-coin.chip {
+      background:
+        radial-gradient(circle at 32% 28%, #fca5a5 0%, #dc2626 55%, #7f1d1d 100%);
+      border: 3px dashed #f8fafc;
+      color: #fef08a;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 0.92rem; }
-    .back-btn {
-      background: #1e293b;
+    /* Gabinete principal de casino */
+    .machine {
+      width: 100%;
+      max-width: 470px;
+      background:
+        linear-gradient(145deg, #272c3a 0%, #141822 38%, #0d1017 100%);
+      border-radius: 26px 26px 22px 22px;
+      padding: 18px 20px 16px;
+      text-align: center;
+      position: relative;
+      animation: fadeSlide 0.35s ease;
+      border: 2px solid #785518;
+      box-shadow:
+        0 28px 60px rgba(0, 0, 0, 0.85),
+        inset 0 2px 2px rgba(255, 232, 163, 0.25),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.8),
+        0 0 0 4px #181c26,
+        0 0 0 6px #d97706;
+    }
+
+    .bolt {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e2e8f0, #64748b 60%, #1e293b);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.8);
+      z-index: 4;
+    }
+    .bolt.tl { top: 10px; left: 10px; }
+    .bolt.tr { top: 10px; right: 10px; }
+    .bolt.bl { bottom: 18px; left: 10px; }
+    .bolt.br { bottom: 18px; right: 10px; }
+
+    .marquee {
+      background: linear-gradient(180deg, #450a0a 0%, #7f1d1d 50%, #450a0a 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 10px 14px 12px;
+      margin-bottom: 14px;
+      position: relative;
+      box-shadow:
+        inset 0 0 18px rgba(0, 0, 0, 0.65),
+        0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+    .bulb-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .bulb-row.top-row { margin-bottom: 6px; }
+    .bulb-row.bot-row { margin-top: 6px; }
+    .bulb {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fef08a;
+      animation: bulbPulse 1.2s infinite ease-in-out;
+    }
+    .bulb:nth-child(even) {
+      animation-delay: 0.6s;
+    }
+    .marquee-title {
+      font-size: 1.18rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fef9c3 0%, #fbbf24 55%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: marqueeGlow 2.4s infinite ease-in-out;
+    }
+    .marquee-sub {
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: #fde68a;
+      text-transform: uppercase;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .back-btn, .sound-btn {
+      background: linear-gradient(180deg, #273043, #171d29);
       color: #fbbf24;
-      border: 1px solid #334155;
+      border: 1px solid #475569;
       text-decoration: none;
       padding: 7px 11px;
-      border-radius: 8px;
-      font-size: 0.86rem;
+      border-radius: 9px;
+      font-size: 0.84rem;
       font-weight: 700;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0b0e14;
+      transition: transform 0.12s ease, border-color 0.12s ease;
     }
-    .back-btn:hover { transform: translateX(-2px); border-color: #fbbf24; }
-    
-    .reels-wrapper {
-      position: relative;
-      background: #090d14;
-      padding: 16px;
-      border-radius: 14px;
+    .back-btn:hover, .sound-btn:hover {
+      transform: translateY(-1px);
+      border-color: #fbbf24;
+    }
+    .back-btn:active, .sound-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0b0e14;
+    }
+    .sound-btn.muted {
+      color: #94a3b8;
+      opacity: 0.75;
+    }
+
+    .credit-box {
+      background: #06090e;
       border: 1px solid #334155;
-      margin-bottom: 16px;
+      border-radius: 9px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
     }
-    .reels-wrapper::after {
+    .credit-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .credit-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #4ade80;
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+    }
+
+    .reels-bezel {
+      position: relative;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 15%, #090d14 85%, #1e293b 100%);
+      padding: 14px;
+      border-radius: 16px;
+      border: 2px solid #ca8a04;
+      margin-bottom: 14px;
+      box-shadow:
+        inset 0 4px 12px rgba(0, 0, 0, 0.85),
+        0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .payline-marker {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      z-index: 4;
+      filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.8));
+    }
+    .payline-marker.left {
+      left: 3px;
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-left: 10px solid #ef4444;
+    }
+    .payline-marker.right {
+      right: 3px;
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-right: 10px solid #ef4444;
+    }
+
+    .reels-bezel::after {
       content: "";
       position: absolute;
-      left: 8px;
-      right: 8px;
+      left: 12px;
+      right: 12px;
       top: 50%;
       height: 2px;
-      background: rgba(251, 191, 36, 0.35);
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.65), rgba(251, 191, 36, 0.45), rgba(239, 68, 68, 0.65));
       pointer-events: none;
       transform: translateY(-50%);
+      z-index: 3;
     }
+
     .reels {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
+      gap: 10px;
     }
     .reel {
-      height: 110px;
-      background: linear-gradient(180deg, #cbd5e1 0%, #f8fafc 20%, #f8fafc 80%, #cbd5e1 100%);
+      height: 112px;
+      background: linear-gradient(180deg, #94a3b8 0%, #f8fafc 22%, #ffffff 50%, #f8fafc 78%, #94a3b8 100%);
       color: #0f172a;
       border-radius: 10px;
       overflow: hidden;
       position: relative;
-      box-shadow: inset 0 14px 14px -6px rgba(0, 0, 0, 0.5), inset 0 -14px 14px -6px rgba(0, 0, 0, 0.5);
+      border: 1px solid #475569;
+      box-shadow:
+        inset 0 16px 18px -6px rgba(0, 0, 0, 0.65),
+        inset 0 -16px 18px -6px rgba(0, 0, 0, 0.65);
     }
     .reel.winner {
-      animation: winFlash 0.6s ease 2;
+      border-color: #fbbf24;
+      animation: winFlash 0.65s ease 3;
     }
     .reel-strip {
       display: flex;
@@ -168,34 +325,126 @@
       will-change: transform, filter;
     }
     .symbol {
-      height: 110px;
-      min-height: 110px;
+      height: 112px;
+      min-height: 112px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2.8rem;
+      font-size: 2.9rem;
       font-weight: 900;
       user-select: none;
     }
-    .sym-7 { color: #dc2626; text-shadow: 0 2px 4px rgba(220,38,38,0.25); }
-    .sym-star { color: #eab308; }
-    .sym-red { color: #e11d48; }
-    .sym-black { color: #1e293b; }
+    .sym-7 {
+      color: #dc2626;
+      text-shadow: 0 2px 0 #7f1d1d, 0 4px 8px rgba(220, 38, 38, 0.3);
+    }
+    .sym-star {
+      color: #eab308;
+      text-shadow: 0 2px 0 #854d0e, 0 3px 6px rgba(234, 179, 8, 0.35);
+    }
+    .sym-red {
+      color: #e11d48;
+      text-shadow: 0 2px 0 #881337;
+    }
+    .sym-black {
+      color: #0f172a;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
 
     .reel.spinning .reel-strip {
-      filter: blur(1.8px);
+      filter: blur(2px);
+    }
+
+    .lever-assembly {
+      position: absolute;
+      left: 100%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 58px;
+      height: 184px;
+      display: flex;
+      align-items: center;
+      user-select: none;
+      touch-action: none;
+      cursor: grab;
+      z-index: 3;
+    }
+    .lever-assembly.dragging {
+      cursor: grabbing;
+    }
+    .lever-assembly.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .lever-base {
+      width: 18px;
+      height: 48px;
+      background: linear-gradient(180deg, #475569, #e2e8f0 45%, #1e293b);
+      border: 1px solid #0f172a;
+      border-left: none;
+      border-radius: 0 10px 10px 0;
+      box-shadow: 3px 4px 10px rgba(0, 0, 0, 0.65);
+    }
+    .lever-axle {
+      width: 16px;
+      height: 14px;
+      background: linear-gradient(180deg, #94a3b8, #f8fafc 45%, #475569);
+      border-top: 1px solid #334155;
+      border-bottom: 1px solid #0f172a;
+      margin-left: -1px;
+    }
+    .lever-shaft {
+      position: absolute;
+      left: 31px;
+      bottom: 50%;
+      width: 10px;
+      height: 80px;
+      transform-origin: 50% 100%;
+      background: linear-gradient(90deg, #64748b, #f8fafc 45%, #334155);
+      border-radius: 999px;
+      box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.7);
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .lever-knob {
+      position: absolute;
+      left: 36px;
+      top: 12px;
+      width: 34px;
+      height: 34px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #fca5a5, #dc2626 55%, #7f1d1d 100%);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.75), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .lever-assembly.dragging .lever-shaft,
+    .lever-assembly.dragging .lever-knob {
+      transition: none;
+    }
+    .lever-assembly:hover:not(.disabled) .lever-knob {
+      box-shadow: 0 5px 16px rgba(251, 191, 36, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    }
+
+    .console-panel {
+      background: linear-gradient(180deg, #161c28 0%, #0e121b 100%);
+      border: 1px solid #2b3548;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .bet-section {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .bet-label {
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       color: #94a3b8;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 8px;
+      letter-spacing: 0.1em;
+      margin-bottom: 7px;
       font-weight: 700;
     }
     .bet-options {
@@ -204,87 +453,148 @@
       gap: 6px;
     }
     .bet-btn {
-      background: #1e293b;
+      background: linear-gradient(180deg, #242d3d, #151b26);
       color: #cbd5e1;
       border: 1px solid #334155;
       padding: 8px 4px;
       border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.84rem;
+      font-weight: 800;
       cursor: pointer;
-      transition: all 0.15s ease;
+      box-shadow: 0 3px 0 #090c12;
+      transition: all 0.12s ease;
     }
     .bet-btn:hover:not(:disabled) {
       border-color: #fbbf24;
       color: #f8fafc;
+      transform: translateY(-1px);
+    }
+    .bet-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #090c12;
     }
     .bet-btn.active {
-      background: rgba(251, 191, 36, 0.18);
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.26), rgba(180, 83, 9, 0.25));
       border-color: #fbbf24;
-      color: #fbbf24;
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.15);
+      color: #fde047;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.22), 0 3px 0 #78350f;
     }
     .bet-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     button.spin {
       width: 100%;
-      background: linear-gradient(180deg, #fbbf24, #d97706);
-      color: #0f172a;
-      border: none;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 52%, #b45309 100%);
+      color: #1c1917;
+      border: 1px solid #fef08a;
       padding: 14px;
       border-radius: 12px;
-      font-size: 1.05rem;
-      font-weight: 800;
+      font-size: 1.04rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 4px 0 #92400e;
+      box-shadow: 0 5px 0 #78350f, 0 8px 20px rgba(245, 158, 11, 0.28);
       transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
-    button.spin:hover:not(:disabled) { transform: translateY(-1px); }
-    button.spin:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #92400e; }
-    button.spin:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: translateY(3px); }
-    
-    .msg { margin-top: 16px; font-weight: 700; color: #fbbf24; min-height: 24px; }
-    .paytable { margin-top: 14px; font-size: 0.82rem; color: #94a3b8; }
+    button.spin:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+    button.spin:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #78350f;
+    }
+    button.spin:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: translateY(4px);
+    }
 
-    @media (max-width: 520px) {
-      .cabinet {
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-      }
-      .lever-assembly {
-        flex-direction: row;
-        margin-bottom: 0;
-      }
-      .lever-mount {
-        width: 46px;
-        height: 14px;
-        border-radius: 8px 8px 0 0;
-        border: 1px solid #1e293b;
-        border-bottom: none;
-      }
+    .msg {
+      margin-top: 13px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #fbbf24;
+      min-height: 22px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+    .paytable {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .coin-tray {
+      margin-top: 14px;
+      height: 18px;
+      background: linear-gradient(180deg, #05070a 0%, #1e293b 45%, #334155 75%, #0f172a 100%);
+      border: 1px solid #475569;
+      border-radius: 6px 6px 14px 14px;
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.95);
+    }
+
+    @media (max-width: 560px) {
+      body { padding-right: 54px; }
     }
   </style>
 </head>
 <body>
-  <div class="cabinet">
-    <main class="machine">
-      <div class="top">
-        <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
-        <span>Fichas: <strong id="bal" style="color:#fbbf24">1000</strong></span>
-      </div>
+  <div class="coin-fx-layer" id="coinFxLayer" aria-hidden="true"></div>
 
-      <div class="reels-wrapper">
-        <div class="reels">
-          <div class="reel" id="r0"><div class="reel-strip"></div></div>
-          <div class="reel" id="r1"><div class="reel-strip"></div></div>
-          <div class="reel" id="r2"><div class="reel-strip"></div></div>
+  <main class="machine" id="machineEl">
+    <span class="bolt tl"></span>
+    <span class="bolt tr"></span>
+    <span class="bolt bl"></span>
+    <span class="bolt br"></span>
+
+    <header class="marquee">
+      <div class="bulb-row top-row" aria-hidden="true">
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      </div>
+      <div class="marquee-title">Royal Casino 777</div>
+      <div class="marquee-sub">High Roller Slots</div>
+      <div class="bulb-row bot-row" aria-hidden="true">
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      </div>
+    </header>
+
+    <div class="top">
+      <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+      <div class="top-right">
+        <button type="button" class="sound-btn" id="soundBtn" title="Activar o silenciar sonido">🔊 Sonido</button>
+        <div class="credit-box">
+          <span class="credit-label">Fichas</span>
+          <strong class="credit-val" id="bal">1000</strong>
         </div>
       </div>
+    </div>
 
+    <div class="reels-bezel">
+      <span class="payline-marker left" aria-hidden="true"></span>
+      <span class="payline-marker right" aria-hidden="true"></span>
+
+      <div class="reels">
+        <div class="reel" id="r0"><div class="reel-strip"></div></div>
+        <div class="reel" id="r1"><div class="reel-strip"></div></div>
+        <div class="reel" id="r2"><div class="reel-strip"></div></div>
+      </div>
+
+      <div class="lever-assembly" id="lever" role="button" tabindex="0" aria-label="Palanca de giro" title="Baja la palanca o haz clic para girar">
+        <div class="lever-base"></div>
+        <div class="lever-axle"></div>
+        <div class="lever-shaft" id="leverShaft"></div>
+        <div class="lever-knob" id="leverKnob"></div>
+      </div>
+    </div>
+
+    <section class="console-panel">
       <div class="bet-section">
         <span class="bet-label">Selecciona tu apuesta</span>
         <div class="bet-options" id="betOptions">
@@ -299,20 +609,14 @@
       <button class="spin" id="spinBtn" type="button">Tirar Palanca (25 fichas)</button>
       <div class="msg" id="msg">Alinea 3 símbolos iguales para ganar.</div>
       <div class="paytable" id="paytable">3x «7» = 500 · 3 iguales = 150 · 2 iguales = 40</div>
-    </main>
+    </section>
 
-    <div class="lever-assembly" aria-label="Palanca de giro">
-      <div class="lever-mount"></div>
-      <div class="lever-pivot" id="leverPivot" role="button" tabindex="0" title="Arrastra hacia abajo o haz clic para girar">
-        <div class="lever-arm"></div>
-        <div class="lever-knob"></div>
-      </div>
-    </div>
-  </div>
+    <div class="coin-tray" id="coinTray" aria-hidden="true"></div>
+  </main>
 
   <script>
     const ICONS = ["7", "★", "♦", "♠", "♣", "♥"];
-    const SYMBOL_HEIGHT = 110;
+    const SYMBOL_HEIGHT = 112;
     const reels = [document.getElementById("r0"), document.getElementById("r1"), document.getElementById("r2")];
     const strips = reels.map(r => r.querySelector(".reel-strip"));
     const balEl = document.getElementById("bal");
@@ -320,19 +624,162 @@
     const msgEl = document.getElementById("msg");
     const paytableEl = document.getElementById("paytable");
     const betBtns = document.querySelectorAll(".bet-btn");
-    const leverPivot = document.getElementById("leverPivot");
+    const soundBtn = document.getElementById("soundBtn");
+    const coinFxLayer = document.getElementById("coinFxLayer");
+    const coinTray = document.getElementById("coinTray");
+
+    const lever = document.getElementById("lever");
+    const leverShaft = document.getElementById("leverShaft");
+    const leverKnob = document.getElementById("leverKnob");
 
     let balance = 1000;
     let currentBet = 25;
     let isMaxBet = false;
     let spinning = false;
     let currentSymbols = ["7", "★", "♦"];
+    let soundEnabled = true;
+    let audioCtx = null;
 
-    // Estado de arrastre de la palanca
     let draggingLever = false;
     let dragStartY = 0;
-    let leverAngle = 0;
+    let pullProgress = 0;
     let leverTriggered = false;
+
+    // Motor de sonido realista con Web Audio API
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playLeverSound() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(65, now + 0.14);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    }
+
+    function playReelStopSound(reelIndex) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      const baseFreq = 190 + reelIndex * 35;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.095);
+    }
+
+    function playCoinClink(delaySec = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delaySec;
+
+      // Doble armónico metálico de moneda cayendo
+      [2349.3, 3520].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.015, t + 0.06);
+        gain.gain.setValueAtTime(i === 0 ? 0.11 : 0.05, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.19);
+      });
+    }
+
+    function playWinFanfare(isJackpot) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const notes = isJackpot
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+        : [523.25, 659.25, 783.99, 1046.5];
+
+      notes.forEach((freq, idx) => {
+        const t = ctx.currentTime + idx * 0.09;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.14, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.34);
+      });
+
+      const coinCount = isJackpot ? 22 : 10;
+      for (let c = 0; c < coinCount; c++) {
+        playCoinClink(0.15 + c * 0.075);
+      }
+    }
+
+    // Animación de monedas y fichas saliendo desde la bandeja y frente de la máquina
+    function spawnCoinsBurst(count, isJackpot) {
+      const trayRect = coinTray.getBoundingClientRect();
+      const originX = trayRect.left + trayRect.width / 2;
+      const originY = trayRect.top + trayRect.height / 2;
+
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          const coin = document.createElement("div");
+          const isChip = i % 3 === 1;
+          coin.className = `casino-coin${isChip ? " chip" : ""}`;
+          coin.textContent = isChip ? "★" : "$";
+
+          const spreadX = (Math.random() - 0.5) * (isJackpot ? 340 : 210);
+          const peakUp = -(70 + Math.random() * (isJackpot ? 130 : 80));
+          const fallDown = 140 + Math.random() * 140;
+          const rotDeg = (Math.random() > 0.5 ? 1 : -1) * (240 + Math.random() * 420);
+          const dur = (1.05 + Math.random() * 0.55).toFixed(2) + "s";
+
+          coin.style.left = `${originX - 17 + (Math.random() - 0.5) * 80}px`;
+          coin.style.top = `${originY - 17}px`;
+          coin.style.setProperty("--dx", `${spreadX.toFixed(0)}px`);
+          coin.style.setProperty("--dy", `${peakUp.toFixed(0)}px`);
+          coin.style.setProperty("--fall", `${fallDown.toFixed(0)}px`);
+          coin.style.setProperty("--rot", `${rotDeg.toFixed(0)}deg`);
+          coin.style.setProperty("--dur", dur);
+
+          coinFxLayer.appendChild(coin);
+          setTimeout(() => coin.remove(), 1700);
+        }, i * 55);
+      }
+    }
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.classList.toggle("muted", !soundEnabled);
+      soundBtn.textContent = soundEnabled ? "🔊 Sonido" : "🔇 Silencio";
+      if (soundEnabled) ensureAudio();
+    });
 
     function getSymbolClass(sym) {
       if (sym === "7") return "sym-7";
@@ -359,7 +806,7 @@
     function setControlsDisabled(disabled) {
       spinBtn.disabled = disabled;
       betBtns.forEach(b => b.disabled = disabled);
-      leverPivot.classList.toggle("disabled", disabled);
+      lever.classList.toggle("disabled", disabled);
     }
 
     function updateBetUI() {
@@ -374,16 +821,31 @@
       paytableEl.textContent = `3x «7» = ${prizes.jackpot} · 3 iguales = ${prizes.triple} · 2 iguales = ${prizes.pair}`;
     }
 
+    function renderLever(progress) {
+      const angle = 1.35 - progress * 2.5;
+      const armLength = 80;
+      const tipY = Math.sin(angle) * armLength;
+      const scaleY = tipY / armLength;
+
+      leverShaft.style.transform = `scaleY(${scaleY})`;
+
+      const knobOffsetY = 80 - tipY;
+      const depthScale = 1 + Math.cos(angle) * 0.22;
+      leverKnob.style.transform = `translate(-50%, calc(-50% + ${knobOffsetY}px)) scale(${depthScale})`;
+    }
+
     function animateLeverPull() {
-      leverPivot.classList.remove("dragging");
-      leverPivot.style.transform = "rotate(46deg)";
+      lever.classList.remove("dragging");
+      renderLever(1);
       setTimeout(() => {
-        leverPivot.style.transform = "rotate(0deg)";
-      }, 220);
+        renderLever(0);
+      }, 240);
     }
 
     function startSpin(fromLever = false) {
       if (spinning) return;
+      ensureAudio();
+      playLeverSound();
 
       if (fromLever && !leverTriggered) {
         leverTriggered = true;
@@ -440,6 +902,10 @@
           reel.classList.remove("spinning");
         }, duration * 750);
 
+        setTimeout(() => {
+          playReelStopSound(idx);
+        }, duration * 950);
+
         if (idx === 2) {
           setTimeout(() => {
             currentSymbols = [...finals];
@@ -452,24 +918,23 @@
       });
     }
 
-    // Eventos de la palanca (arrastrar con mouse/touch, clic o teclado)
-    leverPivot.addEventListener("pointerdown", (e) => {
+    lever.addEventListener("pointerdown", (e) => {
       if (spinning) return;
       draggingLever = true;
       leverTriggered = false;
       dragStartY = e.clientY;
-      leverAngle = 0;
-      leverPivot.classList.add("dragging");
-      leverPivot.setPointerCapture(e.pointerId);
+      pullProgress = 0;
+      lever.classList.add("dragging");
+      lever.setPointerCapture(e.pointerId);
     });
 
-    leverPivot.addEventListener("pointermove", (e) => {
+    lever.addEventListener("pointermove", (e) => {
       if (!draggingLever || spinning) return;
       const deltaY = Math.max(0, e.clientY - dragStartY);
-      leverAngle = Math.min(48, deltaY * 0.55);
-      leverPivot.style.transform = `rotate(${leverAngle}deg)`;
+      pullProgress = Math.min(1, deltaY / 115);
+      renderLever(pullProgress);
 
-      if (leverAngle >= 28 && !leverTriggered) {
+      if (pullProgress >= 0.65 && !leverTriggered) {
         leverTriggered = true;
         startSpin(true);
       }
@@ -478,26 +943,26 @@
     function releaseLever() {
       if (!draggingLever) return;
       draggingLever = false;
-      leverPivot.classList.remove("dragging");
-      leverPivot.style.transform = "rotate(0deg)";
-      if (!leverTriggered && leverAngle > 6 && !spinning) {
+      lever.classList.remove("dragging");
+      renderLever(0);
+      if (!leverTriggered && pullProgress > 0.12 && !spinning) {
         leverTriggered = true;
         startSpin(true);
       }
-      leverAngle = 0;
+      pullProgress = 0;
     }
 
-    leverPivot.addEventListener("pointerup", releaseLever);
-    leverPivot.addEventListener("pointercancel", releaseLever);
+    lever.addEventListener("pointerup", releaseLever);
+    lever.addEventListener("pointercancel", releaseLever);
 
-    leverPivot.addEventListener("click", () => {
+    lever.addEventListener("click", () => {
       if (spinning || leverTriggered) return;
       leverTriggered = true;
       animateLeverPull();
       startSpin(true);
     });
 
-    leverPivot.addEventListener("keydown", (e) => {
+    lever.addEventListener("keydown", (e) => {
       if ((e.key === "Enter" || e.key === " ") && !spinning) {
         e.preventDefault();
         leverTriggered = true;
@@ -527,6 +992,7 @@
     strips.forEach((strip, idx) => {
       strip.appendChild(createSymbolEl(currentSymbols[idx]));
     });
+    renderLever(0);
     updateBetUI();
 
     spinBtn.addEventListener("click", () => startSpin(false));
@@ -536,16 +1002,21 @@
       const prizes = getPrizes(betUsed);
 
       if (a === b && b === c) {
-        const prize = a === "7" ? prizes.jackpot : prizes.triple;
+        const isSeven = a === "7";
+        const prize = isSeven ? prizes.jackpot : prizes.triple;
         balance += prize;
         msgEl.textContent = `¡PREMIO MAYOR! Ganaste ${prize} fichas.`;
         reels.forEach(r => r.classList.add("winner"));
+        spawnCoinsBurst(isSeven ? 28 : 18, isSeven);
+        playWinFanfare(isSeven);
       } else if (a === b || b === c || a === c) {
         balance += prizes.pair;
         msgEl.textContent = `Dos iguales: ganaste ${prizes.pair} fichas.`;
         if (a === b) { reels[0].classList.add("winner"); reels[1].classList.add("winner"); }
         if (b === c) { reels[1].classList.add("winner"); reels[2].classList.add("winner"); }
         if (a === c) { reels[0].classList.add("winner"); reels[2].classList.add("winner"); }
+        spawnCoinsBurst(10, false);
+        playWinFanfare(false);
       } else {
         msgEl.textContent = balance === 0 ? "Sin fichas. Pulsa para recargar 500." : "Sin premio esta vez.";
       }

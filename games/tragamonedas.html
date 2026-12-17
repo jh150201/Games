@@ -344,6 +344,10 @@
       color: #b45309;
       text-shadow: 0 2px 0 #451a03, 0 3px 6px rgba(245, 158, 11, 0.35);
     }
+    .sym-cherry {
+      color: #e11d48;
+      text-shadow: 0 2px 0 #881337, 0 3px 6px rgba(225, 29, 72, 0.3);
+    }
     .sym-red {
       color: #e11d48;
       text-shadow: 0 2px 0 #881337;
@@ -529,7 +533,8 @@
       margin-top: 10px;
       padding-top: 9px;
       border-top: 1px solid rgba(148, 163, 184, 0.16);
-      font-size: 0.8rem;
+      font-size: 0.76rem;
+      line-height: 1.45;
       color: #94a3b8;
     }
 
@@ -561,7 +566,7 @@
         <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
       </div>
       <div class="marquee-title">Royal Casino 777</div>
-      <div class="marquee-sub">High Roller Slots</div>
+      <div class="marquee-sub">Classic Stepper Slots</div>
       <div class="bulb-row bot-row" aria-hidden="true">
         <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
       </div>
@@ -609,16 +614,29 @@
       </div>
 
       <button class="spin" id="spinBtn" type="button">Tirar Palanca (50 fichas)</button>
-      <div class="msg" id="msg">Solo pagan 3 símbolos iguales en la línea.</div>
-      <div class="paytable" id="paytable">3x «7» = 1250 · 3 iguales = 350</div>
+      <div class="msg" id="msg">🍒 paga 1 o 2 · Triples o combo Royal ganan.</div>
+      <div class="paytable" id="paytable">777 = 2000 · ♛♛♛ = 750 · ★★★ = 400 · Palos x3 = 150 · 3x Royal = 250 · 🍒x2 = 100 · 🍒x1 = 50</div>
     </section>
 
     <div class="coin-tray" id="coinTray" aria-hidden="true"></div>
   </main>
 
   <script>
-    // 8 símbolos reducen la probabilidad de acierto frente a los 6 anteriores
-    const ICONS = ["7", "★", "♛", "♦", "♠", "♣", "♥", "❖"];
+    // Cinta ponderada tipo casino: los símbolos altos aparecen menos veces que los bajos
+    const REEL_POOL = [
+      "7",
+      "♛", "♛",
+      "★", "★", "★",
+      "🍒", "🍒", "🍒", "🍒", "🍒",
+      "♦", "♦", "♦", "♦",
+      "♥", "♥", "♥", "♥",
+      "♠", "♠", "♠", "♠",
+      "♣", "♣", "♣", "♣"
+    ];
+
+    const ROYAL_SET = new Set(["7", "♛", "★"]);
+    const SUIT_SET = new Set(["♦", "♥", "♠", "♣"]);
+
     const SYMBOL_HEIGHT = 112;
     const reels = [document.getElementById("r0"), document.getElementById("r1"), document.getElementById("r2")];
     const strips = reels.map(r => r.querySelector(".reel-strip"));
@@ -639,7 +657,7 @@
     let currentBet = 50;
     let isMaxBet = false;
     let spinning = false;
-    let currentSymbols = ["7", "♛", "♦"];
+    let currentSymbols = ["7", "🍒", "♛"];
     let soundEnabled = true;
     let audioCtx = null;
 
@@ -647,6 +665,10 @@
     let dragStartY = 0;
     let pullProgress = 0;
     let leverTriggered = false;
+
+    function pickWeightedSymbol() {
+      return REEL_POOL[Math.floor(Math.random() * REEL_POOL.length)];
+    }
 
     function ensureAudio() {
       if (!soundEnabled) return null;
@@ -715,12 +737,14 @@
       });
     }
 
-    function playWinFanfare(isJackpot) {
+    function playWinFanfare(tier) {
       const ctx = ensureAudio();
       if (!ctx) return;
-      const notes = isJackpot
+      const notes = tier === "jackpot"
         ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
-        : [523.25, 659.25, 783.99, 1046.5];
+        : tier === "big"
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : [587.33, 880];
 
       notes.forEach((freq, idx) => {
         const t = ctx.currentTime + idx * 0.09;
@@ -736,13 +760,13 @@
         osc.stop(t + 0.34);
       });
 
-      const coinCount = isJackpot ? 26 : 16;
+      const coinCount = tier === "jackpot" ? 28 : tier === "big" ? 18 : 8;
       for (let c = 0; c < coinCount; c++) {
-        playCoinClink(0.15 + c * 0.075);
+        playCoinClink(0.14 + c * 0.075);
       }
     }
 
-    function spawnCoinsBurst(count, isJackpot) {
+    function spawnCoinsBurst(count, tier) {
       const trayRect = coinTray.getBoundingClientRect();
       const originX = trayRect.left + trayRect.width / 2;
       const originY = trayRect.top + trayRect.height / 2;
@@ -754,8 +778,11 @@
           coin.className = `casino-coin${isChip ? " chip" : ""}`;
           coin.textContent = isChip ? "★" : "$";
 
-          const spreadX = (Math.random() - 0.5) * (isJackpot ? 360 : 260);
-          const peakUp = -(75 + Math.random() * (isJackpot ? 135 : 95));
+          const spread = tier === "jackpot" ? 360 : tier === "big" ? 260 : 170;
+          const peakBase = tier === "jackpot" ? 135 : tier === "big" ? 95 : 65;
+
+          const spreadX = (Math.random() - 0.5) * spread;
+          const peakUp = -(70 + Math.random() * peakBase);
           const fallDown = 140 + Math.random() * 140;
           const rotDeg = (Math.random() > 0.5 ? 1 : -1) * (240 + Math.random() * 420);
           const dur = (1.05 + Math.random() * 0.55).toFixed(2) + "s";
@@ -784,7 +811,8 @@
     function getSymbolClass(sym) {
       if (sym === "7") return "sym-7";
       if (sym === "★") return "sym-star";
-      if (sym === "♛" || sym === "❖") return "sym-crown";
+      if (sym === "♛") return "sym-crown";
+      if (sym === "🍒") return "sym-cherry";
       if (sym === "♦" || sym === "♥") return "sym-red";
       return "sym-black";
     }
@@ -796,11 +824,16 @@
       return div;
     }
 
-    // Dificultad más alta: solo pagan triples (3x "7" = x25, 3 iguales = x7)
+    // Tabla de pagos escalonada estilo casino
     function getPrizes(bet) {
       return {
-        jackpot: bet * 25,
-        triple: bet * 7
+        sevenTriple: bet * 40,
+        crownTriple: bet * 15,
+        starTriple: bet * 8,
+        suitTriple: bet * 3,
+        anyRoyalTriple: bet * 5,
+        cherryDouble: bet * 2,
+        cherrySingle: bet
       };
     }
 
@@ -817,9 +850,11 @@
         currentBet = balance;
       }
 
-      const prizes = getPrizes(currentBet);
+      const p = getPrizes(currentBet);
       spinBtn.textContent = `Tirar Palanca (${currentBet} fichas)`;
-      paytableEl.textContent = `3x «7» = ${prizes.jackpot} · 3 iguales = ${prizes.triple}`;
+      paytableEl.textContent =
+        `777 = ${p.sevenTriple} · ♛♛♛ = ${p.crownTriple} · ★★★ = ${p.starTriple} · ` +
+        `3x Royal = ${p.anyRoyalTriple} · Palos x3 = ${p.suitTriple} · 🍒x2 = ${p.cherryDouble} · 🍒x1 = ${p.cherrySingle}`;
     }
 
     function renderLever(progress) {
@@ -868,9 +903,9 @@
       msgEl.textContent = "Girando rodillos...";
 
       const finals = [
-        ICONS[Math.floor(Math.random() * ICONS.length)],
-        ICONS[Math.floor(Math.random() * ICONS.length)],
-        ICONS[Math.floor(Math.random() * ICONS.length)]
+        pickWeightedSymbol(),
+        pickWeightedSymbol(),
+        pickWeightedSymbol()
       ];
 
       reels.forEach((reel, idx) => {
@@ -881,7 +916,7 @@
 
         sequence.push(finals[idx]);
         for (let i = 1; i < steps; i++) {
-          sequence.push(ICONS[Math.floor(Math.random() * ICONS.length)]);
+          sequence.push(pickWeightedSymbol());
         }
         sequence.push(currentSymbols[idx]);
 
@@ -1000,19 +1035,62 @@
 
     function evaluateWin(finals, betUsed) {
       const [a, b, c] = finals;
-      const prizes = getPrizes(betUsed);
+      const p = getPrizes(betUsed);
+
+      let prize = 0;
+      let label = "";
+      let tier = "small";
+      const winningIndices = [];
 
       if (a === b && b === c) {
-        const isSeven = a === "7";
-        const prize = isSeven ? prizes.jackpot : prizes.triple;
-        balance += prize;
-        msgEl.textContent = `¡PREMIO MAYOR! Ganaste ${prize} fichas.`;
-        reels.forEach(r => r.classList.add("winner"));
-        spawnCoinsBurst(isSeven ? 28 : 18, isSeven);
-        playWinFanfare(isSeven);
+        winningIndices.push(0, 1, 2);
+        if (a === "7") {
+          prize = p.sevenTriple;
+          label = `¡JACKPOT 777! Ganaste ${prize} fichas.`;
+          tier = "jackpot";
+        } else if (a === "♛") {
+          prize = p.crownTriple;
+          label = `¡TRIPLE CORONA! Ganaste ${prize} fichas.`;
+          tier = "big";
+        } else if (a === "★") {
+          prize = p.starTriple;
+          label = `¡TRIPLE ESTRELLA! Ganaste ${prize} fichas.`;
+          tier = "big";
+        } else if (SUIT_SET.has(a)) {
+          prize = p.suitTriple;
+          label = `Triple ${a}: ganaste ${prize} fichas.`;
+          tier = "small";
+        }
+      } else if (ROYAL_SET.has(a) && ROYAL_SET.has(b) && ROYAL_SET.has(c)) {
+        prize = p.anyRoyalTriple;
+        label = `¡Combo Royal (7/♛/★)! Ganaste ${prize} fichas.`;
+        tier = "big";
+        winningIndices.push(0, 1, 2);
       } else {
-        msgEl.textContent = balance === 0 ? "Sin fichas. Pulsa para recargar 250." : "Sin premio. Se requieren 3 iguales.";
+        finals.forEach((sym, i) => {
+          if (sym === "🍒") winningIndices.push(i);
+        });
+        if (winningIndices.length === 2) {
+          prize = p.cherryDouble;
+          label = `¡Doble cereza 🍒! Ganaste ${prize} fichas.`;
+          tier = "small";
+        } else if (winningIndices.length === 1) {
+          prize = p.cherrySingle;
+          label = `Cereza 🍒: recuperas ${prize} fichas.`;
+          tier = "small";
+        }
       }
+
+      if (prize > 0) {
+        balance += prize;
+        msgEl.textContent = label;
+        winningIndices.forEach(i => reels[i].classList.add("winner"));
+        spawnCoinsBurst(tier === "jackpot" ? 28 : tier === "big" ? 18 : 8, tier);
+        playWinFanfare(tier);
+      } else {
+        msgEl.textContent = balance === 0 ? "Sin fichas. Pulsa para recargar 250." : "Sin premio en esta línea.";
+      }
+
       balEl.textContent = String(balance);
       updateBetUI();
     }

@@ -23,6 +23,17 @@
       align-items: center;
       padding: 20px;
     }
+
+    .cabinet {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      max-width: 520px;
+      width: 100%;
+      justify-content: center;
+      animation: fadeSlide 0.35s ease;
+    }
+
     .machine {
       width: 100%;
       max-width: 460px;
@@ -31,9 +42,76 @@
       border-radius: 20px;
       padding: 24px;
       text-align: center;
-      animation: fadeSlide 0.35s ease;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      position: relative;
+      z-index: 2;
     }
+
+    /* Palanca lateral interactiva */
+    .lever-assembly {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 58px;
+      user-select: none;
+      touch-action: none;
+      z-index: 1;
+    }
+    .lever-mount {
+      width: 16px;
+      height: 54px;
+      background: linear-gradient(90deg, #475569, #94a3b8, #334155);
+      border: 1px solid #1e293b;
+      border-left: none;
+      border-radius: 0 8px 8px 0;
+      box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.5);
+    }
+    .lever-pivot {
+      position: relative;
+      width: 24px;
+      height: 120px;
+      margin-top: -36px;
+      transform-origin: 50% 22px;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: grab;
+    }
+    .lever-pivot.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+    .lever-pivot.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .lever-arm {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      width: 8px;
+      height: 86px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #94a3b8, #f8fafc, #64748b);
+      border-radius: 999px;
+      box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.6);
+    }
+    .lever-knob {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 34px;
+      height: 34px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, #fca5a5, #dc2626 55%, #7f1d1d 100%);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .lever-pivot:hover:not(.disabled) .lever-knob {
+      transform: translateX(-50%) scale(1.06);
+    }
+
     .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 0.92rem; }
     .back-btn {
       background: #1e293b;
@@ -54,9 +132,8 @@
       padding: 16px;
       border-radius: 14px;
       border: 1px solid #334155;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
-    /* Línea central de pago */
     .reels-wrapper::after {
       content: "";
       position: absolute;
@@ -80,7 +157,6 @@
       border-radius: 10px;
       overflow: hidden;
       position: relative;
-      /* Sombra interna para dar efecto de cilindro 3D */
       box-shadow: inset 0 14px 14px -6px rgba(0, 0, 0, 0.5), inset 0 -14px 14px -6px rgba(0, 0, 0, 0.5);
     }
     .reel.winner {
@@ -101,15 +177,56 @@
       font-weight: 900;
       user-select: none;
     }
-    /* Colores por símbolo para mayor realismo */
     .sym-7 { color: #dc2626; text-shadow: 0 2px 4px rgba(220,38,38,0.25); }
     .sym-star { color: #eab308; }
     .sym-red { color: #e11d48; }
     .sym-black { color: #1e293b; }
 
-    /* Desenfoque de movimiento mientras gira rápido */
     .reel.spinning .reel-strip {
       filter: blur(1.8px);
+    }
+
+    .bet-section {
+      margin-bottom: 14px;
+    }
+    .bet-label {
+      display: block;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .bet-options {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .bet-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .bet-btn:hover:not(:disabled) {
+      border-color: #fbbf24;
+      color: #f8fafc;
+    }
+    .bet-btn.active {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: #fbbf24;
+      color: #fbbf24;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.15);
+    }
+    .bet-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     button.spin {
@@ -131,27 +248,67 @@
     
     .msg { margin-top: 16px; font-weight: 700; color: #fbbf24; min-height: 24px; }
     .paytable { margin-top: 14px; font-size: 0.82rem; color: #94a3b8; }
+
+    @media (max-width: 520px) {
+      .cabinet {
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .lever-assembly {
+        flex-direction: row;
+        margin-bottom: 0;
+      }
+      .lever-mount {
+        width: 46px;
+        height: 14px;
+        border-radius: 8px 8px 0 0;
+        border: 1px solid #1e293b;
+        border-bottom: none;
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="machine">
-    <div class="top">
-      <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
-      <span>Fichas: <strong id="bal" style="color:#fbbf24">1000</strong></span>
-    </div>
+  <div class="cabinet">
+    <main class="machine">
+      <div class="top">
+        <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+        <span>Fichas: <strong id="bal" style="color:#fbbf24">1000</strong></span>
+      </div>
 
-    <div class="reels-wrapper">
-      <div class="reels">
-        <div class="reel" id="r0"><div class="reel-strip"></div></div>
-        <div class="reel" id="r1"><div class="reel-strip"></div></div>
-        <div class="reel" id="r2"><div class="reel-strip"></div></div>
+      <div class="reels-wrapper">
+        <div class="reels">
+          <div class="reel" id="r0"><div class="reel-strip"></div></div>
+          <div class="reel" id="r1"><div class="reel-strip"></div></div>
+          <div class="reel" id="r2"><div class="reel-strip"></div></div>
+        </div>
+      </div>
+
+      <div class="bet-section">
+        <span class="bet-label">Selecciona tu apuesta</span>
+        <div class="bet-options" id="betOptions">
+          <button type="button" class="bet-btn" data-bet="10">10</button>
+          <button type="button" class="bet-btn active" data-bet="25">25</button>
+          <button type="button" class="bet-btn" data-bet="50">50</button>
+          <button type="button" class="bet-btn" data-bet="100">100</button>
+          <button type="button" class="bet-btn" data-bet="max">MAX</button>
+        </div>
+      </div>
+
+      <button class="spin" id="spinBtn" type="button">Tirar Palanca (25 fichas)</button>
+      <div class="msg" id="msg">Alinea 3 símbolos iguales para ganar.</div>
+      <div class="paytable" id="paytable">3x «7» = 500 · 3 iguales = 150 · 2 iguales = 40</div>
+    </main>
+
+    <div class="lever-assembly" aria-label="Palanca de giro">
+      <div class="lever-mount"></div>
+      <div class="lever-pivot" id="leverPivot" role="button" tabindex="0" title="Arrastra hacia abajo o haz clic para girar">
+        <div class="lever-arm"></div>
+        <div class="lever-knob"></div>
       </div>
     </div>
-
-    <button class="spin" id="spinBtn" type="button">Tirar Palanca (25 fichas)</button>
-    <div class="msg" id="msg">Alinea 3 símbolos iguales para ganar.</div>
-    <div class="paytable">3x «7» = 500 · 3 iguales = 150 · 2 iguales = 40</div>
-  </main>
+  </div>
 
   <script>
     const ICONS = ["7", "★", "♦", "♠", "♣", "♥"];
@@ -161,10 +318,21 @@
     const balEl = document.getElementById("bal");
     const spinBtn = document.getElementById("spinBtn");
     const msgEl = document.getElementById("msg");
+    const paytableEl = document.getElementById("paytable");
+    const betBtns = document.querySelectorAll(".bet-btn");
+    const leverPivot = document.getElementById("leverPivot");
 
     let balance = 1000;
+    let currentBet = 25;
+    let isMaxBet = false;
     let spinning = false;
     let currentSymbols = ["7", "★", "♦"];
+
+    // Estado de arrastre de la palanca
+    let draggingLever = false;
+    let dragStartY = 0;
+    let leverAngle = 0;
+    let leverTriggered = false;
 
     function getSymbolClass(sym) {
       if (sym === "7") return "sym-7";
@@ -180,18 +348,60 @@
       return div;
     }
 
-    // Inicializar vista con los símbolos iniciales
-    strips.forEach((strip, idx) => {
-      strip.appendChild(createSymbolEl(currentSymbols[idx]));
-    });
+    function getPrizes(bet) {
+      return {
+        jackpot: bet * 20,
+        triple: bet * 6,
+        pair: Math.round(bet * 1.6)
+      };
+    }
 
-    spinBtn.addEventListener("click", () => {
+    function setControlsDisabled(disabled) {
+      spinBtn.disabled = disabled;
+      betBtns.forEach(b => b.disabled = disabled);
+      leverPivot.classList.toggle("disabled", disabled);
+    }
+
+    function updateBetUI() {
+      if (isMaxBet) {
+        currentBet = balance > 0 ? balance : 25;
+      } else if (balance > 0 && currentBet > balance) {
+        currentBet = balance;
+      }
+
+      const prizes = getPrizes(currentBet);
+      spinBtn.textContent = `Tirar Palanca (${currentBet} fichas)`;
+      paytableEl.textContent = `3x «7» = ${prizes.jackpot} · 3 iguales = ${prizes.triple} · 2 iguales = ${prizes.pair}`;
+    }
+
+    function animateLeverPull() {
+      leverPivot.classList.remove("dragging");
+      leverPivot.style.transform = "rotate(46deg)";
+      setTimeout(() => {
+        leverPivot.style.transform = "rotate(0deg)";
+      }, 220);
+    }
+
+    function startSpin(fromLever = false) {
       if (spinning) return;
-      if (balance < 25) balance = 500;
-      balance -= 25;
+
+      if (fromLever && !leverTriggered) {
+        leverTriggered = true;
+        animateLeverPull();
+      }
+
+      if (balance <= 0) {
+        balance = 500;
+        msgEl.textContent = "¡Recarga gratis de 500 fichas!";
+        updateBetUI();
+      }
+
+      const activeBet = Math.min(currentBet, balance);
+      balance -= activeBet;
       balEl.textContent = String(balance);
+
       spinning = true;
-      spinBtn.disabled = true;
+      setControlsDisabled(true);
       msgEl.textContent = "Girando rodillos...";
 
       const finals = [
@@ -203,75 +413,144 @@
       reels.forEach((reel, idx) => {
         reel.classList.remove("winner");
         const strip = strips[idx];
-        
-        // Cantidad de símbolos que pasarán (cada rodillo gira un poco más que el anterior)
         const steps = 18 + idx * 7;
         const sequence = [];
 
-        // El primer elemento arriba será el resultado final (hacia donde caerá la tira)
         sequence.push(finals[idx]);
-
-        // Rellenamos símbolos intermedios aleatorios
         for (let i = 1; i < steps; i++) {
           sequence.push(ICONS[Math.floor(Math.random() * ICONS.length)]);
         }
-
-        // El último elemento abajo es el símbolo que estaba visible antes de girar
         sequence.push(currentSymbols[idx]);
 
-        // Reconstruir tira sin transición y posicionarla mostrando el símbolo actual (abajo)
         strip.style.transition = "none";
         strip.innerHTML = "";
         sequence.forEach(sym => strip.appendChild(createSymbolEl(sym)));
 
         const startOffset = -(sequence.length - 1) * SYMBOL_HEIGHT;
         strip.style.transform = `translateY(${startOffset}px)`;
-
-        // Forzar reflow del navegador para aplicar la posición inicial
         strip.offsetHeight;
 
-        // Duración progresiva por rodillo
         const duration = 1.2 + idx * 0.45;
         reel.classList.add("spinning");
 
-        // Animar caída hacia Y = 0 con curva de rebote mecánico al frenar
         strip.style.transition = `transform ${duration}s cubic-bezier(0.15, 0.88, 0.25, 1.04)`;
         strip.style.transform = "translateY(0px)";
 
-        // Quitar desenfoque justo antes de que empiece a frenar
         setTimeout(() => {
           reel.classList.remove("spinning");
         }, duration * 750);
 
-        // Al terminar el último rodillo
         if (idx === 2) {
           setTimeout(() => {
             currentSymbols = [...finals];
             spinning = false;
-            spinBtn.disabled = false;
-            evaluateWin(finals);
+            leverTriggered = false;
+            setControlsDisabled(false);
+            evaluateWin(finals, activeBet);
           }, duration * 1000 + 50);
         }
       });
+    }
+
+    // Eventos de la palanca (arrastrar con mouse/touch, clic o teclado)
+    leverPivot.addEventListener("pointerdown", (e) => {
+      if (spinning) return;
+      draggingLever = true;
+      leverTriggered = false;
+      dragStartY = e.clientY;
+      leverAngle = 0;
+      leverPivot.classList.add("dragging");
+      leverPivot.setPointerCapture(e.pointerId);
     });
 
-    function evaluateWin(finals) {
+    leverPivot.addEventListener("pointermove", (e) => {
+      if (!draggingLever || spinning) return;
+      const deltaY = Math.max(0, e.clientY - dragStartY);
+      leverAngle = Math.min(48, deltaY * 0.55);
+      leverPivot.style.transform = `rotate(${leverAngle}deg)`;
+
+      if (leverAngle >= 28 && !leverTriggered) {
+        leverTriggered = true;
+        startSpin(true);
+      }
+    });
+
+    function releaseLever() {
+      if (!draggingLever) return;
+      draggingLever = false;
+      leverPivot.classList.remove("dragging");
+      leverPivot.style.transform = "rotate(0deg)";
+      if (!leverTriggered && leverAngle > 6 && !spinning) {
+        leverTriggered = true;
+        startSpin(true);
+      }
+      leverAngle = 0;
+    }
+
+    leverPivot.addEventListener("pointerup", releaseLever);
+    leverPivot.addEventListener("pointercancel", releaseLever);
+
+    leverPivot.addEventListener("click", () => {
+      if (spinning || leverTriggered) return;
+      leverTriggered = true;
+      animateLeverPull();
+      startSpin(true);
+    });
+
+    leverPivot.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && !spinning) {
+        e.preventDefault();
+        leverTriggered = true;
+        animateLeverPull();
+        startSpin(true);
+      }
+    });
+
+    betBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (spinning) return;
+        betBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        const val = btn.dataset.bet;
+        if (val === "max") {
+          isMaxBet = true;
+          currentBet = balance > 0 ? balance : 25;
+        } else {
+          isMaxBet = false;
+          currentBet = Number(val);
+        }
+        updateBetUI();
+      });
+    });
+
+    strips.forEach((strip, idx) => {
+      strip.appendChild(createSymbolEl(currentSymbols[idx]));
+    });
+    updateBetUI();
+
+    spinBtn.addEventListener("click", () => startSpin(false));
+
+    function evaluateWin(finals, betUsed) {
       const [a, b, c] = finals;
+      const prizes = getPrizes(betUsed);
+
       if (a === b && b === c) {
-        const prize = a === "7" ? 500 : 150;
+        const prize = a === "7" ? prizes.jackpot : prizes.triple;
         balance += prize;
         msgEl.textContent = `¡PREMIO MAYOR! Ganaste ${prize} fichas.`;
         reels.forEach(r => r.classList.add("winner"));
       } else if (a === b || b === c || a === c) {
-        balance += 40;
-        msgEl.textContent = "Dos iguales: ganaste 40 fichas.";
+        balance += prizes.pair;
+        msgEl.textContent = `Dos iguales: ganaste ${prizes.pair} fichas.`;
         if (a === b) { reels[0].classList.add("winner"); reels[1].classList.add("winner"); }
         if (b === c) { reels[1].classList.add("winner"); reels[2].classList.add("winner"); }
         if (a === c) { reels[0].classList.add("winner"); reels[2].classList.add("winner"); }
       } else {
-        msgEl.textContent = "Sin premio esta vez.";
+        msgEl.textContent = balance === 0 ? "Sin fichas. Pulsa para recargar 500." : "Sin premio esta vez.";
       }
       balEl.textContent = String(balance);
+      updateBetUI();
     }
   </script>
 </body>

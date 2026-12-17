@@ -192,22 +192,26 @@
       align-items: center;
       margin-bottom: 14px;
       gap: 8px;
+      min-width: 0;
     }
     .top-right {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
     }
     .back-btn, .sound-btn {
       background: linear-gradient(180deg, #273043, #171d29);
       color: #fbbf24;
       border: 1px solid #475569;
       text-decoration: none;
-      padding: 7px 11px;
+      padding: 7px 10px;
       border-radius: 9px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
       box-shadow: 0 3px 0 #0b0e14;
       transition: transform 0.12s ease, border-color 0.12s ease;
     }
@@ -228,25 +232,30 @@
       background: #06090e;
       border: 1px solid #334155;
       border-radius: 9px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      max-width: 170px;
       box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
     }
     .credit-label {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: #94a3b8;
       font-weight: 700;
+      flex-shrink: 0;
     }
     .credit-val {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 800;
       color: #4ade80;
       text-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .reels-bezel {
@@ -467,6 +476,9 @@
       font-size: 0.84rem;
       font-weight: 800;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       box-shadow: 0 3px 0 #090c12;
       transition: all 0.12s ease;
     }
@@ -498,10 +510,13 @@
       border: 1px solid #fef08a;
       padding: 14px;
       border-radius: 12px;
-      font-size: 1.04rem;
+      font-size: 1.02rem;
       font-weight: 900;
       letter-spacing: 0.03em;
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       cursor: pointer;
       box-shadow: 0 5px 0 #78350f, 0 8px 20px rgba(245, 158, 11, 0.28);
       transition: transform 0.1s ease, box-shadow 0.1s ease;
@@ -547,8 +562,21 @@
       box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.95);
     }
 
-    @media (max-width: 560px) {
-      body { padding-right: 54px; }
+    @media (max-width: 580px) {
+      body {
+        justify-content: flex-start;
+        padding: 24px 16px 24px 66px;
+      }
+      .machine {
+        max-width: calc(100vw - 82px);
+        padding: 16px 14px 14px;
+      }
+      .top {
+        flex-wrap: wrap;
+      }
+      .credit-box {
+        max-width: 145px;
+      }
     }
   </style>
 </head>
@@ -615,14 +643,13 @@
 
       <button class="spin" id="spinBtn" type="button">Tirar Palanca (50 fichas)</button>
       <div class="msg" id="msg">🍒 paga 1 o 2 · Triples o combo Royal ganan.</div>
-      <div class="paytable" id="paytable">777 = 2000 · ♛♛♛ = 750 · ★★★ = 400 · Palos x3 = 150 · 3x Royal = 250 · 🍒x2 = 100 · 🍒x1 = 50</div>
+      <div class="paytable" id="paytable">777 = 2K · ♛♛♛ = 750 · ★★★ = 400 · Palos x3 = 150 · 3x Royal = 250 · 🍒x2 = 100 · 🍒x1 = 50</div>
     </section>
 
     <div class="coin-tray" id="coinTray" aria-hidden="true"></div>
   </main>
 
   <script>
-    // Cinta ponderada tipo casino: los símbolos altos aparecen menos veces que los bajos
     const REEL_POOL = [
       "7",
       "♛", "♛",
@@ -665,6 +692,35 @@
     let dragStartY = 0;
     let pullProgress = 0;
     let leverTriggered = false;
+
+    // Formatea números grandes como 1.5K, 25.6B, 1.2T
+    function formatCompact(num) {
+      const abs = Math.abs(num);
+      const sign = num < 0 ? "-" : "";
+      if (abs < 1000) return `${sign}${Math.round(abs)}`;
+
+      const units = [
+        { value: 1e12, suffix: "T" },
+        { value: 1e9, suffix: "B" },
+        { value: 1e6, suffix: "M" },
+        { value: 1e3, suffix: "K" }
+      ];
+
+      for (const u of units) {
+        if (abs >= u.value) {
+          const scaled = abs / u.value;
+          const formatted = scaled >= 100
+            ? Math.round(scaled).toString()
+            : scaled.toFixed(scaled >= 10 ? 1 : 2).replace(/\.?0+$/, "");
+          return `${sign}${formatted}${u.suffix}`;
+        }
+      }
+      return `${sign}${Math.round(abs)}`;
+    }
+
+    function formatExact(num) {
+      return Math.round(num).toLocaleString("es-PE");
+    }
 
     function pickWeightedSymbol() {
       return REEL_POOL[Math.floor(Math.random() * REEL_POOL.length)];
@@ -824,7 +880,6 @@
       return div;
     }
 
-    // Tabla de pagos escalonada estilo casino
     function getPrizes(bet) {
       return {
         sevenTriple: bet * 40,
@@ -843,6 +898,11 @@
       lever.classList.toggle("disabled", disabled);
     }
 
+    function renderBalance() {
+      balEl.textContent = formatCompact(balance);
+      balEl.parentElement.title = `Exacto: ${formatExact(balance)} fichas`;
+    }
+
     function updateBetUI() {
       if (isMaxBet) {
         currentBet = balance > 0 ? balance : 50;
@@ -851,10 +911,11 @@
       }
 
       const p = getPrizes(currentBet);
-      spinBtn.textContent = `Tirar Palanca (${currentBet} fichas)`;
+      spinBtn.textContent = `Tirar Palanca (${formatCompact(currentBet)} fichas)`;
+      spinBtn.title = `Apostar exactamente ${formatExact(currentBet)} fichas`;
       paytableEl.textContent =
-        `777 = ${p.sevenTriple} · ♛♛♛ = ${p.crownTriple} · ★★★ = ${p.starTriple} · ` +
-        `3x Royal = ${p.anyRoyalTriple} · Palos x3 = ${p.suitTriple} · 🍒x2 = ${p.cherryDouble} · 🍒x1 = ${p.cherrySingle}`;
+        `777 = ${formatCompact(p.sevenTriple)} · ♛♛♛ = ${formatCompact(p.crownTriple)} · ★★★ = ${formatCompact(p.starTriple)} · ` +
+        `3x Royal = ${formatCompact(p.anyRoyalTriple)} · Palos x3 = ${formatCompact(p.suitTriple)} · 🍒x2 = ${formatCompact(p.cherryDouble)} · 🍒x1 = ${formatCompact(p.cherrySingle)}`;
     }
 
     function renderLever(progress) {
@@ -891,12 +952,13 @@
       if (balance <= 0) {
         balance = 250;
         msgEl.textContent = "Recarga de emergencia: 250 fichas.";
+        renderBalance();
         updateBetUI();
       }
 
       const activeBet = Math.min(currentBet, balance);
       balance -= activeBet;
-      balEl.textContent = String(balance);
+      renderBalance();
 
       spinning = true;
       setControlsDisabled(true);
@@ -1029,6 +1091,7 @@
       strip.appendChild(createSymbolEl(currentSymbols[idx]));
     });
     renderLever(0);
+    renderBalance();
     updateBetUI();
 
     spinBtn.addEventListener("click", () => startSpin(false));
@@ -1046,24 +1109,24 @@
         winningIndices.push(0, 1, 2);
         if (a === "7") {
           prize = p.sevenTriple;
-          label = `¡JACKPOT 777! Ganaste ${prize} fichas.`;
+          label = `¡JACKPOT 777! Ganaste ${formatCompact(prize)} fichas.`;
           tier = "jackpot";
         } else if (a === "♛") {
           prize = p.crownTriple;
-          label = `¡TRIPLE CORONA! Ganaste ${prize} fichas.`;
+          label = `¡TRIPLE CORONA! Ganaste ${formatCompact(prize)} fichas.`;
           tier = "big";
         } else if (a === "★") {
           prize = p.starTriple;
-          label = `¡TRIPLE ESTRELLA! Ganaste ${prize} fichas.`;
+          label = `¡TRIPLE ESTRELLA! Ganaste ${formatCompact(prize)} fichas.`;
           tier = "big";
         } else if (SUIT_SET.has(a)) {
           prize = p.suitTriple;
-          label = `Triple ${a}: ganaste ${prize} fichas.`;
+          label = `Triple ${a}: ganaste ${formatCompact(prize)} fichas.`;
           tier = "small";
         }
       } else if (ROYAL_SET.has(a) && ROYAL_SET.has(b) && ROYAL_SET.has(c)) {
         prize = p.anyRoyalTriple;
-        label = `¡Combo Royal (7/♛/★)! Ganaste ${prize} fichas.`;
+        label = `¡Combo Royal (7/♛/★)! Ganaste ${formatCompact(prize)} fichas.`;
         tier = "big";
         winningIndices.push(0, 1, 2);
       } else {
@@ -1072,11 +1135,11 @@
         });
         if (winningIndices.length === 2) {
           prize = p.cherryDouble;
-          label = `¡Doble cereza 🍒! Ganaste ${prize} fichas.`;
+          label = `¡Doble cereza 🍒! Ganaste ${formatCompact(prize)} fichas.`;
           tier = "small";
         } else if (winningIndices.length === 1) {
           prize = p.cherrySingle;
-          label = `Cereza 🍒: recuperas ${prize} fichas.`;
+          label = `Cereza 🍒: recuperas ${formatCompact(prize)} fichas.`;
           tier = "small";
         }
       }
@@ -1091,7 +1154,7 @@
         msgEl.textContent = balance === 0 ? "Sin fichas. Pulsa para recargar 250." : "Sin premio en esta línea.";
       }
 
-      balEl.textContent = String(balance);
+      renderBalance();
       updateBetUI();
     }
   </script>

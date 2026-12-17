@@ -71,7 +71,6 @@
       overflow-x: hidden;
     }
 
-    /* Capa de monedas de casino saliendo de la máquina */
     .coin-fx-layer {
       position: fixed;
       inset: 0;
@@ -107,7 +106,6 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    /* Gabinete principal de casino */
     .machine {
       width: 100%;
       max-width: 470px;
@@ -341,6 +339,10 @@
     .sym-star {
       color: #eab308;
       text-shadow: 0 2px 0 #854d0e, 0 3px 6px rgba(234, 179, 8, 0.35);
+    }
+    .sym-crown {
+      color: #b45309;
+      text-shadow: 0 2px 0 #451a03, 0 3px 6px rgba(245, 158, 11, 0.35);
     }
     .sym-red {
       color: #e11d48;
@@ -598,24 +600,25 @@
       <div class="bet-section">
         <span class="bet-label">Selecciona tu apuesta</span>
         <div class="bet-options" id="betOptions">
-          <button type="button" class="bet-btn" data-bet="10">10</button>
-          <button type="button" class="bet-btn active" data-bet="25">25</button>
-          <button type="button" class="bet-btn" data-bet="50">50</button>
+          <button type="button" class="bet-btn" data-bet="25">25</button>
+          <button type="button" class="bet-btn active" data-bet="50">50</button>
           <button type="button" class="bet-btn" data-bet="100">100</button>
+          <button type="button" class="bet-btn" data-bet="250">250</button>
           <button type="button" class="bet-btn" data-bet="max">MAX</button>
         </div>
       </div>
 
-      <button class="spin" id="spinBtn" type="button">Tirar Palanca (25 fichas)</button>
-      <div class="msg" id="msg">Alinea 3 símbolos iguales para ganar.</div>
-      <div class="paytable" id="paytable">3x «7» = 500 · 3 iguales = 150 · 2 iguales = 40</div>
+      <button class="spin" id="spinBtn" type="button">Tirar Palanca (50 fichas)</button>
+      <div class="msg" id="msg">Solo pagan 3 símbolos iguales en la línea.</div>
+      <div class="paytable" id="paytable">3x «7» = 1250 · 3 iguales = 350</div>
     </section>
 
     <div class="coin-tray" id="coinTray" aria-hidden="true"></div>
   </main>
 
   <script>
-    const ICONS = ["7", "★", "♦", "♠", "♣", "♥"];
+    // 8 símbolos reducen la probabilidad de acierto frente a los 6 anteriores
+    const ICONS = ["7", "★", "♛", "♦", "♠", "♣", "♥", "❖"];
     const SYMBOL_HEIGHT = 112;
     const reels = [document.getElementById("r0"), document.getElementById("r1"), document.getElementById("r2")];
     const strips = reels.map(r => r.querySelector(".reel-strip"));
@@ -633,10 +636,10 @@
     const leverKnob = document.getElementById("leverKnob");
 
     let balance = 1000;
-    let currentBet = 25;
+    let currentBet = 50;
     let isMaxBet = false;
     let spinning = false;
-    let currentSymbols = ["7", "★", "♦"];
+    let currentSymbols = ["7", "♛", "♦"];
     let soundEnabled = true;
     let audioCtx = null;
 
@@ -645,7 +648,6 @@
     let pullProgress = 0;
     let leverTriggered = false;
 
-    // Motor de sonido realista con Web Audio API
     function ensureAudio() {
       if (!soundEnabled) return null;
       if (!audioCtx) {
@@ -698,7 +700,6 @@
       if (!ctx) return;
       const t = ctx.currentTime + delaySec;
 
-      // Doble armónico metálico de moneda cayendo
       [2349.3, 3520].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -735,13 +736,12 @@
         osc.stop(t + 0.34);
       });
 
-      const coinCount = isJackpot ? 22 : 10;
+      const coinCount = isJackpot ? 26 : 16;
       for (let c = 0; c < coinCount; c++) {
         playCoinClink(0.15 + c * 0.075);
       }
     }
 
-    // Animación de monedas y fichas saliendo desde la bandeja y frente de la máquina
     function spawnCoinsBurst(count, isJackpot) {
       const trayRect = coinTray.getBoundingClientRect();
       const originX = trayRect.left + trayRect.width / 2;
@@ -754,8 +754,8 @@
           coin.className = `casino-coin${isChip ? " chip" : ""}`;
           coin.textContent = isChip ? "★" : "$";
 
-          const spreadX = (Math.random() - 0.5) * (isJackpot ? 340 : 210);
-          const peakUp = -(70 + Math.random() * (isJackpot ? 130 : 80));
+          const spreadX = (Math.random() - 0.5) * (isJackpot ? 360 : 260);
+          const peakUp = -(75 + Math.random() * (isJackpot ? 135 : 95));
           const fallDown = 140 + Math.random() * 140;
           const rotDeg = (Math.random() > 0.5 ? 1 : -1) * (240 + Math.random() * 420);
           const dur = (1.05 + Math.random() * 0.55).toFixed(2) + "s";
@@ -784,6 +784,7 @@
     function getSymbolClass(sym) {
       if (sym === "7") return "sym-7";
       if (sym === "★") return "sym-star";
+      if (sym === "♛" || sym === "❖") return "sym-crown";
       if (sym === "♦" || sym === "♥") return "sym-red";
       return "sym-black";
     }
@@ -795,11 +796,11 @@
       return div;
     }
 
+    // Dificultad más alta: solo pagan triples (3x "7" = x25, 3 iguales = x7)
     function getPrizes(bet) {
       return {
-        jackpot: bet * 20,
-        triple: bet * 6,
-        pair: Math.round(bet * 1.6)
+        jackpot: bet * 25,
+        triple: bet * 7
       };
     }
 
@@ -811,14 +812,14 @@
 
     function updateBetUI() {
       if (isMaxBet) {
-        currentBet = balance > 0 ? balance : 25;
+        currentBet = balance > 0 ? balance : 50;
       } else if (balance > 0 && currentBet > balance) {
         currentBet = balance;
       }
 
       const prizes = getPrizes(currentBet);
       spinBtn.textContent = `Tirar Palanca (${currentBet} fichas)`;
-      paytableEl.textContent = `3x «7» = ${prizes.jackpot} · 3 iguales = ${prizes.triple} · 2 iguales = ${prizes.pair}`;
+      paytableEl.textContent = `3x «7» = ${prizes.jackpot} · 3 iguales = ${prizes.triple}`;
     }
 
     function renderLever(progress) {
@@ -853,8 +854,8 @@
       }
 
       if (balance <= 0) {
-        balance = 500;
-        msgEl.textContent = "¡Recarga gratis de 500 fichas!";
+        balance = 250;
+        msgEl.textContent = "Recarga de emergencia: 250 fichas.";
         updateBetUI();
       }
 
@@ -980,7 +981,7 @@
         const val = btn.dataset.bet;
         if (val === "max") {
           isMaxBet = true;
-          currentBet = balance > 0 ? balance : 25;
+          currentBet = balance > 0 ? balance : 50;
         } else {
           isMaxBet = false;
           currentBet = Number(val);
@@ -1009,16 +1010,8 @@
         reels.forEach(r => r.classList.add("winner"));
         spawnCoinsBurst(isSeven ? 28 : 18, isSeven);
         playWinFanfare(isSeven);
-      } else if (a === b || b === c || a === c) {
-        balance += prizes.pair;
-        msgEl.textContent = `Dos iguales: ganaste ${prizes.pair} fichas.`;
-        if (a === b) { reels[0].classList.add("winner"); reels[1].classList.add("winner"); }
-        if (b === c) { reels[1].classList.add("winner"); reels[2].classList.add("winner"); }
-        if (a === c) { reels[0].classList.add("winner"); reels[2].classList.add("winner"); }
-        spawnCoinsBurst(10, false);
-        playWinFanfare(false);
       } else {
-        msgEl.textContent = balance === 0 ? "Sin fichas. Pulsa para recargar 500." : "Sin premio esta vez.";
+        msgEl.textContent = balance === 0 ? "Sin fichas. Pulsa para recargar 250." : "Sin premio. Se requieren 3 iguales.";
       }
       balEl.textContent = String(balance);
       updateBetUI();

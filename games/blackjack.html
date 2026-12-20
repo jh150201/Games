@@ -547,12 +547,11 @@
     let audioCtx = null;
     let talkTimer = null;
     let preferredVoice = null;
-    let speechQueue = [];
-    let isSpeakingQueue = false;
+    let isSpeakingAudio = false;
 
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    function pickNaturalSpanishVoice() {
+    function pickFemaleSpanishVoice() {
       if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
       if (!voices.length) return null;
@@ -560,8 +559,7 @@
       const spanishVoices = voices.filter((v) => /^es([-_]|$)/i.test(v.lang));
       if (!spanishVoices.length) return null;
 
-      const preferredNames = [
-        "google español",
+      const femaleHints = [
         "paulina",
         "helena",
         "mónica",
@@ -570,18 +568,45 @@
         "paloma",
         "sabina",
         "jimena",
-        "natural",
-        "online"
+        "sofia",
+        "sofía",
+        "camila",
+        "ximena",
+        "maría",
+        "maria",
+        "elvira",
+        "laura",
+        "female",
+        "femenina",
+        "google español"
+      ];
+
+      const maleHints = [
+        "jorge",
+        "diego",
+        "carlos",
+        "mateo",
+        "alonso",
+        "enrique",
+        "raúl",
+        "raul",
+        "pablo",
+        "andrés",
+        "andres",
+        "male",
+        "masculino"
       ];
 
       const scored = spanishVoices.map((v) => {
         const nameLower = v.name.toLowerCase();
         let score = 0;
-        preferredNames.forEach((key, idx) => {
-          if (nameLower.includes(key)) score += (preferredNames.length - idx) * 10;
+        femaleHints.forEach((key, idx) => {
+          if (nameLower.includes(key)) score += (femaleHints.length - idx) * 12;
         });
-        if (!v.localService) score += 8;
-        if (/es-mx|es-us|es-419|es-es/i.test(v.lang)) score += 4;
+        maleHints.forEach((key) => {
+          if (nameLower.includes(key)) score -= 60;
+        });
+        if (!v.localService) score += 6;
         return { voice: v, score };
       });
 
@@ -590,9 +615,9 @@
     }
 
     if ("speechSynthesis" in window) {
-      preferredVoice = pickNaturalSpanishVoice();
+      preferredVoice = pickFemaleSpanishVoice();
       window.speechSynthesis.onvoiceschanged = () => {
-        preferredVoice = pickNaturalSpanishVoice();
+        preferredVoice = pickFemaleSpanishVoice();
       };
     }
 
@@ -610,93 +635,59 @@
     }
 
     function isCurrentlySpeaking() {
-      return isSpeakingQueue || ("speechSynthesis" in window && window.speechSynthesis.speaking);
+      return isSpeakingAudio || ("speechSynthesis" in window && window.speechSynthesis.speaking);
     }
 
-    function flushSpeechQueue() {
-      if (!voiceEnabled || !("speechSynthesis" in window)) {
-        speechQueue = [];
-        isSpeakingQueue = false;
-        aiAvatarEl.classList.remove("speaking");
-        updateIdleStateTag();
-        return;
-      }
-
-      if (isSpeakingQueue || speechQueue.length === 0) return;
-
-      const nextPhrase = speechQueue.shift();
-      isSpeakingQueue = true;
-      aiAvatarEl.classList.add("speaking");
-
-      try {
-        if (!preferredVoice) preferredVoice = pickNaturalSpanishVoice();
-        const utter = new SpeechSynthesisUtterance(cleanSpeechText(nextPhrase));
-        utter.lang = preferredVoice ? preferredVoice.lang : "es-ES";
-        if (preferredVoice) utter.voice = preferredVoice;
-        utter.rate = 1.08;
-        utter.pitch = 1.02;
-        utter.volume = 0.94;
-
-        utter.onend = () => {
-          isSpeakingQueue = false;
-          if (speechQueue.length > 0) {
-            flushSpeechQueue();
-          } else {
-            aiAvatarEl.classList.remove("speaking");
-            updateIdleStateTag();
-          }
-        };
-
-        utter.onerror = () => {
-          isSpeakingQueue = false;
-          if (speechQueue.length > 0) {
-            flushSpeechQueue();
-          } else {
-            aiAvatarEl.classList.remove("speaking");
-            updateIdleStateTag();
-          }
-        };
-
-        window.speechSynthesis.speak(utter);
-      } catch (_) {
-        isSpeakingQueue = false;
-        aiAvatarEl.classList.remove("speaking");
-        updateIdleStateTag();
-      }
-    }
-
-    function speakAI(text, stateLabel = "Hablando", { silentAudio = false, interrupt = false } = {}) {
+    function speakAI(text, stateLabel = "Hablando", { sayAudio = false, interrupt = false } = {}) {
       aiSpeechEl.textContent = text;
       aiStateTagEl.textContent = stateLabel;
 
       clearTimeout(talkTimer);
       aiAvatarEl.classList.add("speaking");
       talkTimer = setTimeout(() => {
-        if (!isSpeakingQueue) {
+        if (!isSpeakingAudio) {
           aiAvatarEl.classList.remove("speaking");
           updateIdleStateTag();
         }
-      }, Math.max(700, text.length * 30));
+      }, Math.max(750, text.length * 32));
 
-      if (!silentAudio && voiceEnabled && "speechSynthesis" in window) {
-        if (interrupt) {
-          speechQueue = [text];
-          isSpeakingQueue = false;
-          try { window.speechSynthesis.cancel(); } catch (_) {}
-        } else if (speechQueue.length > 2) {
-          speechQueue = [text];
-        } else {
-          speechQueue.push(text);
+      if (sayAudio && voiceEnabled && "speechSynthesis" in window) {
+        try {
+          if (interrupt || isCurrentlySpeaking()) {
+            window.speechSynthesis.cancel();
+          }
+          if (!preferredVoice) preferredVoice = pickFemaleSpanishVoice();
+          const utter = new SpeechSynthesisUtterance(cleanSpeechText(text));
+          utter.lang = preferredVoice ? preferredVoice.lang : "es-ES";
+          if (preferredVoice) utter.voice = preferredVoice;
+          utter.rate = 1.05;
+          utter.pitch = 1.06;
+          utter.volume = 0.95;
+
+          isSpeakingAudio = true;
+          utter.onend = () => {
+            isSpeakingAudio = false;
+            aiAvatarEl.classList.remove("speaking");
+            updateIdleStateTag();
+          };
+          utter.onerror = () => {
+            isSpeakingAudio = false;
+            aiAvatarEl.classList.remove("speaking");
+            updateIdleStateTag();
+          };
+
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          isSpeakingAudio = false;
         }
-        flushSpeechQueue();
       }
     }
 
     function sayFastReaction() {
       if (!isCurrentlySpeaking()) return;
-      const lines = ["¡Qué rápido!", "¡Al instante!", "¡Sin dudarlo!", "¡Listo!"];
+      const lines = ["¡Qué rápido!", "¡Sin dudarlo!", "¡Al instante!"];
       const pick = lines[Math.floor(Math.random() * lines.length)];
-      speakAI(pick, "Reacción", { interrupt: true });
+      speakAI(pick, "Reacción", { sayAudio: true, interrupt: true });
     }
 
     function cardLabel(card) {
@@ -815,12 +806,9 @@
       voiceBtn.textContent = voiceEnabled ? "🗣️ Voz IA ON" : "🤐 Voz IA OFF";
       voiceBtn.classList.toggle("muted", !voiceEnabled);
       if (!voiceEnabled) {
-        speechQueue = [];
-        isSpeakingQueue = false;
+        isSpeakingAudio = false;
         aiAvatarEl.classList.remove("speaking");
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      } else {
-        flushSpeechQueue();
       }
     });
 
@@ -964,7 +952,7 @@
       if (busy) return;
       if (bet <= 0 || bet > balance) {
         setMsg("Selecciona una apuesta válida.");
-        speakAI("Ajusta tu apuesta.", "Apuesta", { interrupt: true });
+        speakAI("Ajusta tu apuesta para repartir.", "Apuesta", { sayAudio: true, interrupt: true });
         return;
       }
 
@@ -981,7 +969,7 @@
       render(false, false);
 
       setMsg("Sofía IA está repartiendo las cartas...");
-      speakAI("Repartiendo.", "Repartiendo", { interrupt: true });
+      speakAI("Repartiendo cartas.", "Repartiendo", { sayAudio: false });
       await sleep(220);
 
       playerHand.push(deck.pop());
@@ -1006,7 +994,7 @@
 
       const pScore = scoreHand(playerHand);
       if (pScore === 21) {
-        speakAI("¡Blackjack!", "¡Blackjack!", { interrupt: true });
+        speakAI("¡Blackjack! Qué buena mano.", "¡Blackjack!", { sayAudio: true, interrupt: true });
         finish("¡Blackjack! Cobras 2.5x tu apuesta.", 2.5, "win", true);
         return;
       }
@@ -1015,7 +1003,7 @@
       busy = false;
       setControlsLocked();
       setMsg("Tu turno: ¿quieres otra carta o prefieres plantarte?");
-      speakAI(`${pScore}, ¿pides o te plantas?`, "Tu turno", { interrupt: true });
+      speakAI(`Tienes ${pScore}. ¿Pides o te plantas?`, "Tu turno", { sayAudio: true, interrupt: true });
     }
 
     async function hit() {
@@ -1025,22 +1013,22 @@
       setControlsLocked();
 
       setMsg("Sacando carta...");
-      await sleep(150);
+      await sleep(160);
       playerHand.push(deck.pop());
       sfx.card(0);
       const p = scoreHand(playerHand);
       render(false, false);
-      await sleep(200);
+      await sleep(220);
 
       if (p > 21) {
-        speakAI(`Te pasaste con ${p}.`, "Fin de ronda", { interrupt: true });
+        speakAI(`Te pasaste con ${p}. Esta ronda es mía.`, "Fin de ronda", { sayAudio: true, interrupt: true });
         finish(`Te pasaste con ${p}. Pierdes la apuesta.`, 0, "lose");
         return;
       }
 
       if (p === 21) {
-        speakAI("21 puntos.", "21 puntos", { interrupt: true });
-        await sleep(220);
+        speakAI("21 puntos. Paso a jugar mi mano.", "21 puntos", { sayAudio: true, interrupt: true });
+        await sleep(240);
         await stand(true);
         return;
       }
@@ -1048,7 +1036,7 @@
       busy = false;
       setControlsLocked();
       setMsg(`Llevas ${p} puntos. ¿Quieres otra carta o te plantas?`);
-      speakAI(`${p}, ¿pides o te plantas?`, "Tu turno", { interrupt: true });
+      speakAI(`Llevas ${p}. ¿Pides o te plantas?`, "Tu turno", { sayAudio: true, interrupt: true });
     }
 
     async function stand(alreadyLocked = false) {
@@ -1060,7 +1048,7 @@
       setControlsLocked();
 
       setMsg("Turno de Sofía IA: revelando carta oculta...");
-      speakAI("Mi turno.", "Turno IA");
+      speakAI("Jugando mi mano.", "Turno IA", { sayAudio: false });
       await sleep(320);
 
       sfx.flip(0);
@@ -1075,7 +1063,7 @@
         render(true, false);
         const dNow = scoreHand(dealerHand);
         setMsg(`Sofía IA saca ${cardLabel(newCard)} (${dNow} pts)`);
-        speakAI(`${dNow}.`, "Crupier pide", { silentAudio: dNow >= 17 });
+        speakAI(`Saco carta y sumo ${dNow}.`, "Crupier pide", { sayAudio: false });
         await sleep(380);
       }
 
@@ -1083,16 +1071,16 @@
       const d = scoreHand(dealerHand);
 
       if (d > 21) {
-        speakAI(`Me pasé con ${d}. Ganaste.`, "¡Ganaste!", { interrupt: true });
+        speakAI(`Me pasé con ${d}. Ganaste la ronda.`, "¡Ganaste!", { sayAudio: true, interrupt: true });
         finish(`El crupier se pasó (${d}). ¡Ganas el doble!`, 2, "win");
       } else if (p > d) {
-        speakAI(`${p} contra ${d}. Ganaste.`, "¡Ganaste!", { interrupt: true });
+        speakAI(`${p} contra ${d}. Bien jugado, ganas tú.`, "¡Ganaste!", { sayAudio: true, interrupt: true });
         finish(`Ganaste (${p} vs ${d}). Cobras 2x.`, 2, "win");
       } else if (p < d) {
-        speakAI(`${d} contra ${p}. Gana la casa.`, "Gana la casa", { interrupt: true });
+        speakAI(`${d} contra ${p}. Esta vez gana la casa.`, "Gana la casa", { sayAudio: true, interrupt: true });
         finish(`Perdiste (${p} vs ${d}).`, 0, "lose");
       } else {
-        speakAI(`Empate a ${p}.`, "Empate", { interrupt: true });
+        speakAI(`Empate a ${p}. Recuperas tu apuesta.`, "Empate", { sayAudio: true, interrupt: true });
         finish(`Empate en ${p}. Recuperas tu apuesta.`, 1, "neutral");
       }
     }
@@ -1108,7 +1096,7 @@
           btn.classList.add("pop");
           sfx.chip();
           updateBank();
-          speakAI(`Apuesta de ${bet}.`, "Apostando", { silentAudio: true });
+          speakAI(`Apuesta de ${bet} fichas.`, "Apostando", { sayAudio: false });
         }
       });
     });
@@ -1118,7 +1106,7 @@
       bet = Math.min(10, balance);
       sfx.clear();
       updateBank();
-      speakAI(`Apuesta de ${bet}.`, "Apostando", { silentAudio: true });
+      speakAI(`Apuesta ajustada a ${bet} fichas.`, "Apostando", { sayAudio: false });
     });
 
     dealBtn.addEventListener("click", startRound);

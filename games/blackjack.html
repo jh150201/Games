@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blackjack 21 - Casino</title>
+  <title>Blackjack 21 - Casino con Crupier IA</title>
   <style>
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(14px); }
@@ -19,8 +19,8 @@
       100% { transform: rotateY(0deg) scale(1); }
     }
     @keyframes pulseMsg {
-      0% { transform: scale(0.95); }
-      50% { transform: scale(1.04); }
+      0% { transform: scale(0.96); }
+      50% { transform: scale(1.03); }
       100% { transform: scale(1); }
     }
     @keyframes winGlow {
@@ -39,6 +39,10 @@
       65% { transform: scale(1.12) translateY(-2px); }
       100% { transform: scale(1) translateY(0); }
     }
+    @keyframes avatarTalk {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-2px) scale(1.04); }
+    }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
 
@@ -56,7 +60,7 @@
 
     .app {
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
       background: linear-gradient(180deg, #161e2c 0%, #0e141f 100%);
       border: 1px solid rgba(251, 191, 36, 0.35);
       border-radius: 22px;
@@ -69,35 +73,36 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
 
     .top-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .back-btn, .sound-btn {
+    .back-btn, .toggle-btn {
       background: linear-gradient(180deg, #1e293b, #111827);
       color: #fbbf24;
       border: 1px solid rgba(251, 191, 36, 0.3);
       text-decoration: none;
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 10px;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .back-btn:hover, .sound-btn:hover {
+    .back-btn:hover, .toggle-btn:hover {
       transform: translateY(-1px);
       border-color: #fbbf24;
       box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
     }
-    .sound-btn.muted {
+    .toggle-btn.muted {
       color: #94a3b8;
       border-color: rgba(148, 163, 184, 0.25);
     }
@@ -121,6 +126,89 @@
       animation: chipPop 0.28s ease;
     }
 
+    .ai-dealer-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.1) 0%, rgba(15, 23, 42, 0.85) 35%, rgba(15, 23, 42, 0.85) 100%);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .ai-avatar-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .ai-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fde68a, #d97706 75%, #78350f 100%);
+      border: 2px solid #fbbf24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+    .ai-avatar.speaking {
+      animation: avatarTalk 0.45s ease-in-out infinite;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.22), 0 8px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .ai-badge {
+      position: absolute;
+      bottom: -3px;
+      right: -4px;
+      background: #0f172a;
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      font-size: 0.64rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .ai-dialogue {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ai-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-state-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 1px 7px;
+      border-radius: 999px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .ai-speech {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
     .table {
       position: relative;
       background:
@@ -129,8 +217,8 @@
       outline: 2px solid rgba(251, 191, 36, 0.45);
       outline-offset: -8px;
       border-radius: 26px 26px 90px 90px;
-      padding: 24px 24px 30px;
-      margin-bottom: 18px;
+      padding: 22px 24px 28px;
+      margin-bottom: 16px;
       box-shadow:
         0 18px 36px rgba(0, 0, 0, 0.6),
         inset 0 0 42px rgba(0, 0, 0, 0.55);
@@ -154,7 +242,7 @@
       font-weight: 800;
       color: rgba(253, 230, 138, 0.45);
       text-transform: uppercase;
-      margin: 4px 0 18px;
+      margin: 4px 0 16px;
       padding: 6px 12px;
       border-top: 1px solid rgba(251, 191, 36, 0.18);
       border-bottom: 1px solid rgba(251, 191, 36, 0.18);
@@ -169,7 +257,7 @@
 
     .hand-block {
       position: relative;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .hand-block:last-child { margin-bottom: 0; }
 
@@ -221,12 +309,10 @@
       font-weight: 800;
       font-size: 1.05rem;
       transform-style: preserve-3d;
-      animation: dealCard 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      transition: box-shadow 0.18s ease;
     }
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 22px rgba(0, 0, 0, 0.45);
+    .card.deal-in {
+      animation: dealCard 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .card.flip-in {
       animation: flipReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -274,19 +360,18 @@
 
     .status {
       text-align: center;
-      font-size: 1.04rem;
+      font-size: 0.98rem;
       font-weight: 800;
       color: #fbbf24;
       background: rgba(11, 15, 23, 0.65);
       border: 1px solid rgba(251, 191, 36, 0.2);
       border-radius: 12px;
       padding: 8px 14px;
-      min-height: 40px;
+      min-height: 38px;
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 14px;
-      text-shadow: 0 2px 10px rgba(251, 191, 36, 0.2);
     }
 
     .chips-row {
@@ -370,7 +455,8 @@
     <div class="top">
       <div class="top-left">
         <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
-        <button type="button" class="sound-btn" id="soundBtn" title="Activar o silenciar sonidos">🔊 Sonido ON</button>
+        <button type="button" class="toggle-btn" id="soundBtn" title="Efectos de sonido">🔊 Efectos ON</button>
+        <button type="button" class="toggle-btn" id="voiceBtn" title="Voz de la crupier IA">🗣️ Voz IA ON</button>
       </div>
       <div class="bank">
         <span>Fichas: <strong id="balance">1000</strong></span>
@@ -378,10 +464,24 @@
       </div>
     </div>
 
+    <section class="ai-dealer-bar" aria-live="polite">
+      <div class="ai-avatar-wrap">
+        <div class="ai-avatar" id="aiAvatar">👩‍💼</div>
+        <span class="ai-badge">IA</span>
+      </div>
+      <div class="ai-dialogue">
+        <div class="ai-name">
+          <span>Sofía • Crupier Artificial</span>
+          <span class="ai-state-tag" id="aiStateTag">Lista en mesa</span>
+        </div>
+        <div class="ai-speech" id="aiSpeech">¡Hola! Coloca tus fichas y pulsa Repartir cuando estés listo.</div>
+      </div>
+    </section>
+
     <div class="table" id="table">
       <div class="hand-block">
         <div class="hand-title">
-          <span>Crupier</span>
+          <span>Crupier (Sofía IA)</span>
           <span class="score-pill" id="dealerScore">Puntos: ?</span>
         </div>
         <div class="cards" id="dealerCards"></div>
@@ -417,6 +517,7 @@
 
   <script>
     const suits = ["♠", "♥", "♦", "♣"];
+    const suitNames = { "♠": "picas", "♥": "corazones", "♦": "diamantes", "♣": "tréboles" };
     const values = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 
     const tableEl = document.getElementById("table");
@@ -432,11 +533,176 @@
     const standBtn = document.getElementById("standBtn");
     const clearBetBtn = document.getElementById("clearBetBtn");
     const soundBtn = document.getElementById("soundBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const aiAvatarEl = document.getElementById("aiAvatar");
+    const aiStateTagEl = document.getElementById("aiStateTag");
+    const aiSpeechEl = document.getElementById("aiSpeech");
 
-    let balance = 1000, bet = 50, deck = [], playerHand = [], dealerHand = [], active = false;
-    let prevDealerHidden = true;
+    let balance = 1000, bet = 50, deck = [], playerHand = [], dealerHand = [], active = false, busy = false;
+    let renderedDealerCount = 0;
+    let renderedPlayerCount = 0;
+    let dealerHoleIsHidden = false;
     let soundEnabled = true;
+    let voiceEnabled = true;
     let audioCtx = null;
+    let talkTimer = null;
+    let preferredVoice = null;
+    let speechQueue = [];
+    let isSpeakingQueue = false;
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function pickNaturalSpanishVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+
+      const spanishVoices = voices.filter((v) => /^es([-_]|$)/i.test(v.lang));
+      if (!spanishVoices.length) return null;
+
+      const preferredNames = [
+        "google español",
+        "paulina",
+        "helena",
+        "mónica",
+        "monica",
+        "luciana",
+        "paloma",
+        "sabina",
+        "jimena",
+        "natural",
+        "online"
+      ];
+
+      const scored = spanishVoices.map((v) => {
+        const nameLower = v.name.toLowerCase();
+        let score = 0;
+        preferredNames.forEach((key, idx) => {
+          if (nameLower.includes(key)) score += (preferredNames.length - idx) * 10;
+        });
+        if (!v.localService) score += 8;
+        if (/es-mx|es-us|es-419|es-es/i.test(v.lang)) score += 4;
+        return { voice: v, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      return scored[0].voice;
+    }
+
+    if ("speechSynthesis" in window) {
+      preferredVoice = pickNaturalSpanishVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        preferredVoice = pickNaturalSpanishVoice();
+      };
+    }
+
+    function cleanSpeechText(text) {
+      return text
+        .replace(/¡+/g, "¡")
+        .replace(/!{2,}/g, "!")
+        .replace(/\.{2,}/g, ".")
+        .trim();
+    }
+
+    function updateIdleStateTag() {
+      if (!busy && active) aiStateTagEl.textContent = "Esperando tu jugada";
+      else if (!busy && !active) aiStateTagEl.textContent = "Lista en mesa";
+    }
+
+    function isCurrentlySpeaking() {
+      return isSpeakingQueue || ("speechSynthesis" in window && window.speechSynthesis.speaking);
+    }
+
+    function flushSpeechQueue() {
+      if (!voiceEnabled || !("speechSynthesis" in window)) {
+        speechQueue = [];
+        isSpeakingQueue = false;
+        aiAvatarEl.classList.remove("speaking");
+        updateIdleStateTag();
+        return;
+      }
+
+      if (isSpeakingQueue || speechQueue.length === 0) return;
+
+      const nextPhrase = speechQueue.shift();
+      isSpeakingQueue = true;
+      aiAvatarEl.classList.add("speaking");
+
+      try {
+        if (!preferredVoice) preferredVoice = pickNaturalSpanishVoice();
+        const utter = new SpeechSynthesisUtterance(cleanSpeechText(nextPhrase));
+        utter.lang = preferredVoice ? preferredVoice.lang : "es-ES";
+        if (preferredVoice) utter.voice = preferredVoice;
+        utter.rate = 1.08;
+        utter.pitch = 1.02;
+        utter.volume = 0.94;
+
+        utter.onend = () => {
+          isSpeakingQueue = false;
+          if (speechQueue.length > 0) {
+            flushSpeechQueue();
+          } else {
+            aiAvatarEl.classList.remove("speaking");
+            updateIdleStateTag();
+          }
+        };
+
+        utter.onerror = () => {
+          isSpeakingQueue = false;
+          if (speechQueue.length > 0) {
+            flushSpeechQueue();
+          } else {
+            aiAvatarEl.classList.remove("speaking");
+            updateIdleStateTag();
+          }
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        isSpeakingQueue = false;
+        aiAvatarEl.classList.remove("speaking");
+        updateIdleStateTag();
+      }
+    }
+
+    function speakAI(text, stateLabel = "Hablando", { silentAudio = false, interrupt = false } = {}) {
+      aiSpeechEl.textContent = text;
+      aiStateTagEl.textContent = stateLabel;
+
+      clearTimeout(talkTimer);
+      aiAvatarEl.classList.add("speaking");
+      talkTimer = setTimeout(() => {
+        if (!isSpeakingQueue) {
+          aiAvatarEl.classList.remove("speaking");
+          updateIdleStateTag();
+        }
+      }, Math.max(700, text.length * 30));
+
+      if (!silentAudio && voiceEnabled && "speechSynthesis" in window) {
+        if (interrupt) {
+          speechQueue = [text];
+          isSpeakingQueue = false;
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        } else if (speechQueue.length > 2) {
+          speechQueue = [text];
+        } else {
+          speechQueue.push(text);
+        }
+        flushSpeechQueue();
+      }
+    }
+
+    function sayFastReaction() {
+      if (!isCurrentlySpeaking()) return;
+      const lines = ["¡Qué rápido!", "¡Al instante!", "¡Sin dudarlo!", "¡Listo!"];
+      const pick = lines[Math.floor(Math.random() * lines.length)];
+      speakAI(pick, "Reacción", { interrupt: true });
+    }
+
+    function cardLabel(card) {
+      const names = { A: "As", J: "Jota", Q: "Reina", K: "Rey" };
+      return `${names[card.value] || card.value} de ${suitNames[card.suit]}`;
+    }
 
     function getAudioCtx() {
       if (!soundEnabled) return null;
@@ -515,14 +781,12 @@
         playTone({ freq: 380, endFreq: 560, duration: 0.07, type: "sine", gainVal: 0.06, delay });
       },
       win() {
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((n, idx) => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
           playTone({ freq: n, duration: 0.18, type: "triangle", gainVal: 0.11, delay: idx * 0.075 });
         });
       },
       blackjack() {
-        const notes = [587.33, 739.99, 880, 1174.66, 1479.98];
-        notes.forEach((n, idx) => {
+        [587.33, 739.99, 880, 1174.66, 1479.98].forEach((n, idx) => {
           playTone({ freq: n, duration: 0.22, type: "triangle", gainVal: 0.12, delay: idx * 0.065 });
         });
       },
@@ -538,13 +802,36 @@
 
     soundBtn.addEventListener("click", () => {
       soundEnabled = !soundEnabled;
-      soundBtn.textContent = soundEnabled ? "🔊 Sonido ON" : "🔇 Silencio";
+      soundBtn.textContent = soundEnabled ? "🔊 Efectos ON" : "🔇 Efectos OFF";
       soundBtn.classList.toggle("muted", !soundEnabled);
       if (soundEnabled) {
         getAudioCtx();
         sfx.chip();
       }
     });
+
+    voiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = voiceEnabled ? "🗣️ Voz IA ON" : "🤐 Voz IA OFF";
+      voiceBtn.classList.toggle("muted", !voiceEnabled);
+      if (!voiceEnabled) {
+        speechQueue = [];
+        isSpeakingQueue = false;
+        aiAvatarEl.classList.remove("speaking");
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      } else {
+        flushSpeechQueue();
+      }
+    });
+
+    function setControlsLocked() {
+      const canBet = !active && !busy;
+      document.querySelectorAll(".chip").forEach((c) => { c.disabled = !canBet; });
+      clearBetBtn.disabled = !canBet;
+      dealBtn.disabled = !canBet;
+      hitBtn.disabled = !(active && !busy);
+      standBtn.disabled = !(active && !busy);
+    }
 
     function triggerBump(el) {
       el.classList.remove("bump");
@@ -585,17 +872,15 @@
       return sum;
     }
 
-    function cardNode(card, hide, delayMs = 0, flipReveal = false) {
+    function cardNode(card, hide, animClass = "deal-in") {
       const el = document.createElement("div");
       if (hide) {
-        el.className = "card back";
-        el.style.animationDelay = `${delayMs}ms`;
+        el.className = `card back ${animClass}`;
         el.textContent = "♠";
         return el;
       }
       const red = card.suit === "♥" || card.suit === "♦";
-      el.className = `${red ? "card red" : "card"}${flipReveal ? " flip-in" : ""}`;
-      if (!flipReveal) el.style.animationDelay = `${delayMs}ms`;
+      el.className = `${red ? "card red" : "card"} ${animClass}`;
       el.innerHTML = `
         <span>${card.value}${card.suit}</span>
         <span class="center-suit">${card.suit}</span>
@@ -604,27 +889,45 @@
       return el;
     }
 
-    function render(showDealer, animateNewFromIndex = { dealer: 0, player: 0 }) {
-      const isRevealingHoleCard = showDealer && prevDealerHidden && dealerHand.length > 1;
-      if (isRevealingHoleCard) sfx.flip(0);
-
+    function resetTableCards() {
       dealerCardsEl.innerHTML = "";
-      dealerHand.forEach((c, i) => {
-        const hidden = !showDealer && i === 1;
-        const shouldFlip = isRevealingHoleCard && i === 1;
-        const delay = shouldFlip ? 0 : Math.max(0, i - animateNewFromIndex.dealer) * 90;
-        if (!shouldFlip && i >= animateNewFromIndex.dealer) sfx.card(delay / 1000);
-        dealerCardsEl.appendChild(cardNode(c, hidden, delay, shouldFlip));
-      });
-
       playerCardsEl.innerHTML = "";
-      playerHand.forEach((c, i) => {
-        const delay = Math.max(0, i - animateNewFromIndex.player) * 90;
-        if (i >= animateNewFromIndex.player) sfx.card(delay / 1000);
-        playerCardsEl.appendChild(cardNode(c, false, delay, false));
-      });
+      renderedDealerCount = 0;
+      renderedPlayerCount = 0;
+      dealerHoleIsHidden = false;
+    }
 
-      prevDealerHidden = !showDealer && dealerHand.length > 1;
+    function render(showDealer, flipHoleCard = false) {
+      const shouldHideHole = !showDealer && dealerHand.length > 1;
+
+      if (dealerHoleIsHidden && showDealer && dealerHand.length > 1) {
+        const holeEl = dealerCardsEl.children[1];
+        if (holeEl) {
+          dealerCardsEl.replaceChild(
+            cardNode(dealerHand[1], false, flipHoleCard ? "flip-in" : ""),
+            holeEl
+          );
+        }
+        dealerHoleIsHidden = false;
+      }
+
+      while (renderedDealerCount < dealerHand.length) {
+        const idx = renderedDealerCount;
+        const hide = !showDealer && idx === 1;
+        dealerCardsEl.appendChild(cardNode(dealerHand[idx], hide, "deal-in"));
+        if (hide) dealerHoleIsHidden = true;
+        renderedDealerCount++;
+      }
+
+      while (renderedPlayerCount < playerHand.length) {
+        const idx = renderedPlayerCount;
+        playerCardsEl.appendChild(cardNode(playerHand[idx], false, "deal-in"));
+        renderedPlayerCount++;
+      }
+
+      if (shouldHideHole) {
+        dealerHoleIsHidden = true;
+      }
 
       playerScoreEl.textContent = `Puntos: ${scoreHand(playerHand)}`;
       dealerScoreEl.textContent = showDealer
@@ -641,16 +944,15 @@
 
     function finish(msg, multiplier, outcomeType = "neutral", isBlackjack = false) {
       active = false;
-      hitBtn.disabled = true;
-      standBtn.disabled = true;
-      dealBtn.disabled = false;
+      busy = false;
+      setControlsLocked();
       balance += Math.round(bet * multiplier);
       if (balance <= 0) { balance = 500; msg += " (Recarga automática de 500 fichas)"; }
       if (bet > balance) bet = balance;
       updateBank();
       triggerTableOutcome(outcomeType);
       setMsg(msg);
-      render(true, { dealer: dealerHand.length, player: playerHand.length });
+      render(true, false);
 
       if (isBlackjack) sfx.blackjack();
       else if (outcomeType === "win") sfx.win();
@@ -658,48 +960,146 @@
       else sfx.push();
     }
 
-    function startRound() {
-      if (bet <= 0 || bet > balance) { setMsg("Selecciona una apuesta válida."); return; }
+    async function startRound() {
+      if (busy) return;
+      if (bet <= 0 || bet > balance) {
+        setMsg("Selecciona una apuesta válida.");
+        speakAI("Ajusta tu apuesta.", "Apuesta", { interrupt: true });
+        return;
+      }
+
+      busy = true;
+      active = false;
+      setControlsLocked();
       tableEl.classList.remove("win-anim", "lose-anim");
       balance -= bet;
       updateBank();
       deck = makeDeck();
-      playerHand = [deck.pop(), deck.pop()];
-      dealerHand = [deck.pop(), deck.pop()];
-      prevDealerHidden = true;
-      active = true;
-      dealBtn.disabled = true;
-      hitBtn.disabled = false;
-      standBtn.disabled = false;
-      setMsg("Tu turno: pide carta o plántate.");
-      render(false, { dealer: 0, player: 0 });
-      if (scoreHand(playerHand) === 21) finish("¡Blackjack! Cobras 2.5x tu apuesta.", 2.5, "win", true);
-    }
+      playerHand = [];
+      dealerHand = [];
+      resetTableCards();
+      render(false, false);
 
-    function hit() {
-      if (!active) return;
-      const prevPlayerLen = playerHand.length;
+      setMsg("Sofía IA está repartiendo las cartas...");
+      speakAI("Repartiendo.", "Repartiendo", { interrupt: true });
+      await sleep(220);
+
       playerHand.push(deck.pop());
-      const p = scoreHand(playerHand);
-      render(false, { dealer: dealerHand.length, player: prevPlayerLen });
-      if (p > 21) finish(`Te pasaste con ${p}. Pierdes la apuesta.`, 0, "lose");
-      else if (p === 21) stand();
+      sfx.card(0);
+      render(false, false);
+      await sleep(250);
+
+      dealerHand.push(deck.pop());
+      sfx.card(0);
+      render(false, false);
+      await sleep(250);
+
+      playerHand.push(deck.pop());
+      sfx.card(0);
+      render(false, false);
+      await sleep(250);
+
+      dealerHand.push(deck.pop());
+      sfx.card(0);
+      render(false, false);
+      await sleep(180);
+
+      const pScore = scoreHand(playerHand);
+      if (pScore === 21) {
+        speakAI("¡Blackjack!", "¡Blackjack!", { interrupt: true });
+        finish("¡Blackjack! Cobras 2.5x tu apuesta.", 2.5, "win", true);
+        return;
+      }
+
+      active = true;
+      busy = false;
+      setControlsLocked();
+      setMsg("Tu turno: ¿quieres otra carta o prefieres plantarte?");
+      speakAI(`${pScore}, ¿pides o te plantas?`, "Tu turno", { interrupt: true });
     }
 
-    function stand() {
-      if (!active) return;
-      while (scoreHand(dealerHand) < 17) dealerHand.push(deck.pop());
+    async function hit() {
+      if (!active || busy) return;
+      sayFastReaction();
+      busy = true;
+      setControlsLocked();
+
+      setMsg("Sacando carta...");
+      await sleep(150);
+      playerHand.push(deck.pop());
+      sfx.card(0);
+      const p = scoreHand(playerHand);
+      render(false, false);
+      await sleep(200);
+
+      if (p > 21) {
+        speakAI(`Te pasaste con ${p}.`, "Fin de ronda", { interrupt: true });
+        finish(`Te pasaste con ${p}. Pierdes la apuesta.`, 0, "lose");
+        return;
+      }
+
+      if (p === 21) {
+        speakAI("21 puntos.", "21 puntos", { interrupt: true });
+        await sleep(220);
+        await stand(true);
+        return;
+      }
+
+      busy = false;
+      setControlsLocked();
+      setMsg(`Llevas ${p} puntos. ¿Quieres otra carta o te plantas?`);
+      speakAI(`${p}, ¿pides o te plantas?`, "Tu turno", { interrupt: true });
+    }
+
+    async function stand(alreadyLocked = false) {
+      if (!active && !alreadyLocked) return;
+      if (!alreadyLocked && busy) return;
+      if (!alreadyLocked) sayFastReaction();
+      busy = true;
+      active = false;
+      setControlsLocked();
+
+      setMsg("Turno de Sofía IA: revelando carta oculta...");
+      speakAI("Mi turno.", "Turno IA");
+      await sleep(320);
+
+      sfx.flip(0);
+      render(true, true);
+      await sleep(420);
+
+      while (scoreHand(dealerHand) < 17) {
+        await sleep(300);
+        const newCard = deck.pop();
+        dealerHand.push(newCard);
+        sfx.card(0);
+        render(true, false);
+        const dNow = scoreHand(dealerHand);
+        setMsg(`Sofía IA saca ${cardLabel(newCard)} (${dNow} pts)`);
+        speakAI(`${dNow}.`, "Crupier pide", { silentAudio: dNow >= 17 });
+        await sleep(380);
+      }
+
       const p = scoreHand(playerHand);
       const d = scoreHand(dealerHand);
-      if (d > 21) finish(`El crupier se pasó (${d}). ¡Ganas el doble!`, 2, "win");
-      else if (p > d) finish(`Ganaste (${p} vs ${d}). Cobras 2x.`, 2, "win");
-      else if (p < d) finish(`Perdiste (${p} vs ${d}).`, 0, "lose");
-      else finish(`Empate en ${p}. Recuperas tu apuesta.`, 1, "neutral");
+
+      if (d > 21) {
+        speakAI(`Me pasé con ${d}. Ganaste.`, "¡Ganaste!", { interrupt: true });
+        finish(`El crupier se pasó (${d}). ¡Ganas el doble!`, 2, "win");
+      } else if (p > d) {
+        speakAI(`${p} contra ${d}. Ganaste.`, "¡Ganaste!", { interrupt: true });
+        finish(`Ganaste (${p} vs ${d}). Cobras 2x.`, 2, "win");
+      } else if (p < d) {
+        speakAI(`${d} contra ${p}. Gana la casa.`, "Gana la casa", { interrupt: true });
+        finish(`Perdiste (${p} vs ${d}).`, 0, "lose");
+      } else {
+        speakAI(`Empate a ${p}.`, "Empate", { interrupt: true });
+        finish(`Empate en ${p}. Recuperas tu apuesta.`, 1, "neutral");
+      }
     }
 
     document.querySelectorAll(".chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (active) return;
+        if (active || busy) return;
         const val = Number(btn.dataset.val);
         if (bet + val <= balance) {
           bet += val;
@@ -708,21 +1108,24 @@
           btn.classList.add("pop");
           sfx.chip();
           updateBank();
+          speakAI(`Apuesta de ${bet}.`, "Apostando", { silentAudio: true });
         }
       });
     });
 
     clearBetBtn.addEventListener("click", () => {
-      if (active) return;
+      if (active || busy) return;
       bet = Math.min(10, balance);
       sfx.clear();
       updateBank();
+      speakAI(`Apuesta de ${bet}.`, "Apostando", { silentAudio: true });
     });
 
     dealBtn.addEventListener("click", startRound);
-    hitBtn.addEventListener("click", hit);
-    standBtn.addEventListener("click", stand);
+    hitBtn.addEventListener("click", () => hit());
+    standBtn.addEventListener("click", () => stand(false));
     updateBank();
+    setControlsLocked();
   </script>
 </body>
 </html>

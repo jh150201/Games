@@ -3,148 +3,466 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Billar Pool</title>
+  <title>Billar Pool • Sala de Juego</title>
   <style>
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    @keyframes pulseMsg {
+      0% { transform: scale(0.97); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes winGlow {
+      0%, 100% { box-shadow: 0 22px 52px rgba(0, 0, 0, 0.72), 0 0 0 rgba(251, 191, 36, 0); }
+      50% { box-shadow: 0 22px 52px rgba(0, 0, 0, 0.72), 0 0 32px rgba(251, 191, 36, 0.42); }
+    }
+    @keyframes chipPop {
+      0% { transform: scale(0.86); }
+      65% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
     body {
-      background: radial-gradient(circle at top, #131b29, #080b10);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.12), transparent 45%),
+        radial-gradient(circle at top, #172133 0%, #06090f 100%);
       color: #f8fafc;
       min-height: 100vh;
       display: flex;
-      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      padding: 20px 14px;
-      gap: 12px;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 780px;
+      background: linear-gradient(180deg, #161e2c 0%, #0e141f 100%);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 22px;
+      padding: 20px 22px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
       animation: fadeSlide 0.35s ease;
     }
+    .app.win-anim { animation: winGlow 1s ease 2; }
+
     .top {
-      width: 100%;
-      max-width: 680px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+      margin-bottom: 14px;
     }
-    .back-btn {
-      background: #1e293b;
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn, .toggle-btn {
+      background: linear-gradient(180deg, #1e293b, #111827);
       color: #fbbf24;
-      border: 1px solid #334155;
+      border: 1px solid rgba(251, 191, 36, 0.3);
       text-decoration: none;
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.86rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
       font-weight: 700;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .back-btn:hover { transform: translateX(-2px); border-color: #fbbf24; }
-    .hud { font-size: 0.92rem; color: #94a3b8; }
-    .hud strong { color: #fbbf24; }
-    button.reset {
-      background: #fbbf24;
-      color: #0f172a;
-      border: none;
-      padding: 7px 13px;
-      border-radius: 8px;
-      font-weight: 800;
       cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    .back-btn:hover, .toggle-btn:hover {
+      transform: translateY(-1px);
+      border-color: #fbbf24;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
+    }
+    .toggle-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .hud {
+      display: flex;
+      gap: 14px;
+      font-size: 0.9rem;
+      background: #090d14;
+      padding: 8px 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .hud strong {
+      color: #fbbf24;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud strong.bump { animation: chipPop 0.24s ease; }
+
+    button.reset {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 55%, #d97706 100%);
+      color: #0f172a;
+      border: 1px solid rgba(254, 243, 199, 0.65);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(217, 119, 6, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    button.reset:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(251, 191, 36, 0.35);
+    }
+
+    .table-frame {
+      background: linear-gradient(165deg, #854313 0%, #5c2d0c 55%, #3a1a05 100%);
+      border: 2px solid rgba(251, 191, 36, 0.45);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 2px 6px rgba(255, 255, 255, 0.18);
+    }
+
     canvas {
-      background: #0f5132;
-      border: 8px solid #5c2d0c;
-      border-radius: 16px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      max-width: 100%;
+      display: block;
+      width: 100%;
+      height: auto;
+      background: radial-gradient(ellipse at 50% 45%, #197349 0%, #105435 65%, #0a3823 100%);
+      border-radius: 14px;
+      border: 3px solid #062416;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.62);
       cursor: crosshair;
+      touch-action: none;
     }
-    .hint { color: #94a3b8; font-size: 0.85rem; text-align: center; }
+
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      min-height: 40px;
+      background: rgba(9, 13, 20, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.2);
+      border-radius: 12px;
+      padding: 8px 14px;
+    }
+
+    .hint {
+      color: #cbd5e1;
+      font-size: 0.84rem;
+    }
+
+    .status-pill {
+      color: #fbbf24;
+      font-size: 0.84rem;
+      font-weight: 800;
+      min-width: 155px;
+      text-align: right;
+    }
+    .status-pill.pulse { animation: pulseMsg 0.32s ease; }
   </style>
 </head>
 <body>
-  <div class="top">
-    <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
-    <div class="hud">Puntos: <strong id="score">0</strong> · Restantes: <strong id="left">6</strong></div>
-    <button class="reset" id="resetBtn" type="button">Reiniciar mesa</button>
-  </div>
+  <main class="app" id="app">
+    <div class="top">
+      <div class="top-left">
+        <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+        <button type="button" class="toggle-btn" id="soundBtn" title="Efectos de sonido">🔊 Sonido ON</button>
+      </div>
+      <div class="hud">
+        <span>Puntos: <strong id="score">0</strong></span>
+        <span>Restantes: <strong id="left">15</strong></span>
+      </div>
+      <button class="reset" id="resetBtn" type="button">Reiniciar mesa</button>
+    </div>
 
-  <canvas id="pool" width="660" height="360"></canvas>
-  <p class="hint">Arrastra desde la bola blanca hacia atrás para apuntar y dar potencia, luego suelta.</p>
+    <div class="table-frame">
+      <canvas id="pool" width="720" height="390"></canvas>
+    </div>
+
+    <div class="footer-bar">
+      <p class="hint">Arrastra desde la bola blanca hacia atrás (incluso fuera de la mesa) para apuntar y soltar.</p>
+      <span class="status-pill" id="statusPill">Potencia: 0%</span>
+    </div>
+  </main>
 
   <script>
     const canvas = document.getElementById("pool");
     const ctx = canvas.getContext("2d");
+    const appEl = document.getElementById("app");
     const scoreEl = document.getElementById("score");
     const leftEl = document.getElementById("left");
     const resetBtn = document.getElementById("resetBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const statusPill = document.getElementById("statusPill");
 
-    const R = 12;
+    const R = 10.5;
+    const MARGIN = 18;
     const FRICTION = 0.988;
+    const MAX_POWER = 17;
     const POCKETS = [
-      { x: 14, y: 14 }, { x: canvas.width / 2, y: 10 }, { x: canvas.width - 14, y: 14 },
-      { x: 14, y: canvas.height - 14 }, { x: canvas.width / 2, y: canvas.height - 10 }, { x: canvas.width - 14, y: canvas.height - 14 }
+      { x: 18, y: 18 },
+      { x: canvas.width / 2, y: 14 },
+      { x: canvas.width - 18, y: 18 },
+      { x: 18, y: canvas.height - 18 },
+      { x: canvas.width / 2, y: canvas.height - 14 },
+      { x: canvas.width - 18, y: canvas.height - 18 }
     ];
 
-    let balls = [], score = 0, dragging = false, dragStart = null, dragNow = null;
+    const BALL_PALETTE = {
+      1: "#facc15",
+      2: "#2563eb",
+      3: "#ef4444",
+      4: "#7e22ce",
+      5: "#f97316",
+      6: "#16a34a",
+      7: "#991b1b",
+      8: "#111827",
+      9: "#facc15",
+      10: "#2563eb",
+      11: "#ef4444",
+      12: "#7e22ce",
+      13: "#f97316",
+      14: "#16a34a",
+      15: "#991b1b"
+    };
+
+    let balls = [], score = 0, dragging = false, dragNow = null, wasMoving = false;
+    let soundEnabled = true, audioCtx = null, lastBallHitTime = 0, lastCushionHitTime = 0;
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone({ freq = 440, endFreq = null, duration = 0.08, type = "sine", gainVal = 0.1, delay = 0 }) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(gainVal, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    const sfx = {
+      cue(powerRatio) {
+        const vol = Math.min(0.16, 0.05 + powerRatio * 0.11);
+        playTone({ freq: 210 + powerRatio * 120, endFreq: 75, duration: 0.075, type: "triangle", gainVal: vol });
+      },
+      ballHit(intensity) {
+        const now = performance.now();
+        if (now - lastBallHitTime < 35) return;
+        lastBallHitTime = now;
+        const vol = Math.min(0.14, Math.max(0.02, intensity * 0.015));
+        playTone({ freq: 1150, endFreq: 520, duration: 0.04, type: "sine", gainVal: vol });
+      },
+      cushion(intensity) {
+        const now = performance.now();
+        if (now - lastCushionHitTime < 45) return;
+        lastCushionHitTime = now;
+        const vol = Math.min(0.11, Math.max(0.02, intensity * 0.012));
+        playTone({ freq: 260, endFreq: 110, duration: 0.06, type: "triangle", gainVal: vol });
+      },
+      pot() {
+        playTone({ freq: 440, duration: 0.12, type: "triangle", gainVal: 0.1, delay: 0 });
+        playTone({ freq: 659.25, duration: 0.16, type: "triangle", gainVal: 0.1, delay: 0.08 });
+      },
+      clearTable() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          playTone({ freq: n, duration: 0.18, type: "triangle", gainVal: 0.11, delay: idx * 0.075 });
+        });
+      }
+    };
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 Sonido ON" : "🔇 Sonido OFF";
+      soundBtn.classList.toggle("muted", !soundEnabled);
+      if (soundEnabled) {
+        getAudioCtx();
+        playTone({ freq: 660, duration: 0.06, type: "triangle", gainVal: 0.08 });
+      }
+    });
+
+    function triggerBump(el) {
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+    }
+
+    function setStatusText(text, pulse = false) {
+      if (statusPill.textContent === text && !pulse) return;
+      statusPill.textContent = text;
+      if (pulse) {
+        statusPill.classList.remove("pulse");
+        void statusPill.offsetWidth;
+        statusPill.classList.add("pulse");
+      }
+    }
+
+    function buildTriangleRack(startX, startY) {
+      // Disposición clásica de 15 bolas: bola 8 al centro, esquinas opuestas sólidas y rayadas
+      const rackOrder = [
+        [1],
+        [9, 2],
+        [3, 8, 10],
+        [11, 4, 12, 5],
+        [6, 13, 14, 7, 15]
+      ];
+      const dx = R * 1.76;
+      const dy = R * 2.04;
+      const list = [];
+
+      rackOrder.forEach((rowNums, col) => {
+        rowNums.forEach((num, idx) => {
+          list.push({
+            num,
+            color: BALL_PALETTE[num],
+            striped: num >= 9,
+            x: startX + col * dx,
+            y: startY + (idx - col / 2) * dy,
+            vx: 0,
+            vy: 0,
+            cue: false,
+            potted: false
+          });
+        });
+      });
+
+      return list;
+    }
 
     function resetTable() {
       score = 0;
       scoreEl.textContent = "0";
-      balls = [{ x: 165, y: canvas.height / 2, vx: 0, vy: 0, color: "#ffffff", cue: true, potted: false }];
-      const colors = ["#facc15", "#ef4444", "#3b82f6", "#a855f7", "#f97316", "#22c55e"];
-      const startX = 430, startY = canvas.height / 2;
-      let idx = 0;
-      for (let col = 0; col < 3; col++) {
-        for (let row = 0; row <= col; row++) {
-          if (idx >= colors.length) break;
-          balls.push({
-            x: startX + col * (R * 1.85),
-            y: startY + (row - col / 2) * (R * 2.05),
-            vx: 0, vy: 0, color: colors[idx++], cue: false, potted: false
-          });
-        }
-      }
+      appEl.classList.remove("win-anim");
+      dragging = false;
+      dragNow = null;
+      wasMoving = false;
+      setStatusText("Potencia: 0%");
+
+      balls = [
+        {
+          num: null,
+          color: "#f8fafc",
+          striped: false,
+          x: 175,
+          y: canvas.height / 2,
+          vx: 0,
+          vy: 0,
+          cue: true,
+          potted: false
+        },
+        ...buildTriangleRack(455, canvas.height / 2)
+      ];
       updateLeft();
     }
 
     function updateLeft() {
       const rem = balls.filter((b) => !b.cue && !b.potted).length;
       leftEl.textContent = String(rem);
+      triggerBump(leftEl);
+      if (rem === 0 && balls.length > 0) {
+        appEl.classList.add("win-anim");
+        sfx.clearTable();
+        setStatusText("¡Mesa limpia! Reinicia para jugar", true);
+      }
     }
 
     function anyMoving() {
-      return balls.some((b) => !b.potted && Math.hypot(b.vx, b.vy) > 0.08);
+      return balls.some((b) => !b.potted && (Math.abs(b.vx) > 0.06 || Math.abs(b.vy) > 0.06));
     }
 
     function stepPhysics() {
       for (const b of balls) {
         if (b.potted) continue;
+
         b.x += b.vx;
         b.y += b.vy;
         b.vx *= FRICTION;
         b.vy *= FRICTION;
-        if (Math.hypot(b.vx, b.vy) < 0.06) { b.vx = 0; b.vy = 0; }
 
-        if (b.x - R < 8) { b.x = 8 + R; b.vx = Math.abs(b.vx) * 0.85; }
-        if (b.x + R > canvas.width - 8) { b.x = canvas.width - 8 - R; b.vx = -Math.abs(b.vx) * 0.85; }
-        if (b.y - R < 8) { b.y = 8 + R; b.vy = Math.abs(b.vy) * 0.85; }
-        if (b.y + R > canvas.height - 8) { b.y = canvas.height - 8 - R; b.vy = -Math.abs(b.vy) * 0.85; }
+        if (Math.hypot(b.vx, b.vy) < 0.06) {
+          b.vx = 0;
+          b.vy = 0;
+        }
 
+        // Comprobar troneras antes de rebotar en banda
+        let pocketed = false;
         for (const p of POCKETS) {
-          if (Math.hypot(b.x - p.x, b.y - p.y) < 19) {
+          if (Math.hypot(b.x - p.x, b.y - p.y) < 19.5) {
+            pocketed = true;
             if (b.cue) {
-              b.x = 165; b.y = canvas.height / 2; b.vx = 0; b.vy = 0;
+              b.x = 175;
+              b.y = canvas.height / 2;
+              b.vx = 0;
+              b.vy = 0;
+              setStatusText("Bola blanca devuelta", true);
             } else {
               b.potted = true;
-              b.vx = 0; b.vy = 0;
-              score += 100;
+              b.vx = 0;
+              b.vy = 0;
+              score += b.num === 8 ? 250 : 100;
               scoreEl.textContent = String(score);
+              triggerBump(scoreEl);
+              sfx.pot();
+              setStatusText(`¡Bola ${b.num} dentro!`, true);
               updateLeft();
             }
+            break;
           }
+        }
+        if (pocketed) continue;
+
+        if (b.x - R < MARGIN) {
+          const speed = Math.abs(b.vx);
+          b.x = MARGIN + R;
+          b.vx = speed * 0.85;
+          if (speed > 0.6) sfx.cushion(speed);
+        }
+        if (b.x + R > canvas.width - MARGIN) {
+          const speed = Math.abs(b.vx);
+          b.x = canvas.width - MARGIN - R;
+          b.vx = -speed * 0.85;
+          if (speed > 0.6) sfx.cushion(speed);
+        }
+        if (b.y - R < MARGIN) {
+          const speed = Math.abs(b.vy);
+          b.y = MARGIN + R;
+          b.vy = speed * 0.85;
+          if (speed > 0.6) sfx.cushion(speed);
+        }
+        if (b.y + R > canvas.height - MARGIN) {
+          const speed = Math.abs(b.vy);
+          b.y = canvas.height - MARGIN - R;
+          b.vy = -speed * 0.85;
+          if (speed > 0.6) sfx.cushion(speed);
         }
       }
 
@@ -165,45 +483,161 @@
             if (imp < 0) {
               a.vx += imp * nx; a.vy += imp * ny;
               b.vx -= imp * nx; b.vy -= imp * ny;
+              sfx.ballHit(Math.abs(imp));
             }
           }
         }
       }
+
+      const movingNow = anyMoving();
+      if (wasMoving && !movingNow && !dragging) {
+        const rem = balls.filter((b) => !b.cue && !b.potted).length;
+        if (rem > 0) setStatusText("Potencia: 0%");
+      }
+      wasMoving = movingNow;
+    }
+
+    function drawTableMarkings() {
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(MARGIN, MARGIN, canvas.width - MARGIN * 2, canvas.height - MARGIN * 2);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(175, MARGIN + 4);
+      ctx.lineTo(175, canvas.height - MARGIN - 4);
+      ctx.stroke();
+      ctx.restore();
+
+      for (const p of POCKETS) {
+        ctx.fillStyle = "rgba(251, 191, 36, 0.25)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 19.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#05070b";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 16.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawBall(b) {
+      if (b.potted) return;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.arc(b.x + 2.2, b.y + 2.8, R, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, R, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (b.cue) {
+        const grad = ctx.createRadialGradient(b.x - R * 0.35, b.y - R * 0.35, R * 0.15, b.x, b.y, R);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.55, "#f8fafc");
+        grad.addColorStop(1, "#cbd5e1");
+        ctx.fillStyle = grad;
+        ctx.fillRect(b.x - R, b.y - R, R * 2, R * 2);
+      } else if (b.striped) {
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(b.x - R, b.y - R, R * 2, R * 2);
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x - R, b.y - R * 0.56, R * 2, R * 1.12);
+      } else {
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x - R, b.y - R, R * 2, R * 2);
+      }
+
+      const shade = ctx.createRadialGradient(b.x - R * 0.35, b.y - R * 0.35, 1, b.x, b.y, R);
+      shade.addColorStop(0, "rgba(255, 255, 255, 0.42)");
+      shade.addColorStop(0.65, "rgba(255, 255, 255, 0)");
+      shade.addColorStop(1, "rgba(0, 0, 0, 0.42)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(b.x - R, b.y - R, R * 2, R * 2);
+
+      if (!b.cue) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 7px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(b.num), b.x, b.y + 0.4);
+      }
+
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, R, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    function drawAiming(cueBall) {
+      if (!dragging || !cueBall || cueBall.potted || anyMoving() || !dragNow) return;
+      const dx = cueBall.x - dragNow.x;
+      const dy = cueBall.y - dragNow.y;
+      const dist = Math.hypot(dx, dy);
+      const power = Math.min(MAX_POWER, dist * 0.14);
+      const pct = Math.round((power / MAX_POWER) * 100);
+      setStatusText(`Potencia: ${pct}%`);
+
+      if (dist < 4) return;
+      const angle = Math.atan2(dy, dx);
+      const aimLen = 45 + power * 7.5;
+
+      ctx.save();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cueBall.x, cueBall.y);
+      ctx.lineTo(cueBall.x + Math.cos(angle) * aimLen, cueBall.y + Math.sin(angle) * aimLen);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const pullBack = 16 + (power / MAX_POWER) * 32;
+      const tipX = cueBall.x - Math.cos(angle) * pullBack;
+      const tipY = cueBall.y - Math.sin(angle) * pullBack;
+      const buttX = cueBall.x - Math.cos(angle) * (pullBack + 125);
+      const buttY = cueBall.y - Math.sin(angle) * (pullBack + 125);
+
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(buttX, buttY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#fef3c7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX - Math.cos(angle) * 8, tipY - Math.sin(angle) * 8);
+      ctx.stroke();
+      ctx.restore();
     }
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (const p of POCKETS) {
-        ctx.fillStyle = "#06090d";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawTableMarkings();
 
       const cueBall = balls[0];
-      if (dragging && cueBall && !cueBall.potted && !anyMoving() && dragNow) {
-        const dx = cueBall.x - dragNow.x;
-        const dy = cueBall.y - dragNow.y;
-        ctx.strokeStyle = "#fbbf24";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.moveTo(cueBall.x, cueBall.y);
-        ctx.lineTo(cueBall.x + dx * 1.4, cueBall.y + dy * 1.4);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+      drawAiming(cueBall);
 
       for (const b of balls) {
-        if (b.potted) continue;
-        ctx.fillStyle = b.color;
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, R, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(0,0,0,0.35)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        drawBall(b);
       }
     }
 
@@ -218,15 +652,16 @@
     canvas.addEventListener("pointerdown", (e) => {
       if (anyMoving()) return;
       const cueBall = balls[0];
+      if (!cueBall || cueBall.potted) return;
       const pos = getPos(e);
-      if (Math.hypot(pos.x - cueBall.x, pos.y - cueBall.y) < R * 2.5) {
+      if (Math.hypot(pos.x - cueBall.x, pos.y - cueBall.y) < R * 3.2) {
         dragging = true;
-        dragStart = pos;
         dragNow = pos;
       }
     });
 
-    canvas.addEventListener("pointermove", (e) => {
+    // Escuchar en window permite seguir jalando y apuntando aunque el cursor salga de la mesa
+    window.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       dragNow = getPos(e);
     });
@@ -235,15 +670,21 @@
       if (!dragging) return;
       dragging = false;
       const cueBall = balls[0];
-      if (dragNow && cueBall) {
+      if (dragNow && cueBall && !cueBall.potted && !anyMoving()) {
         const dx = cueBall.x - dragNow.x;
         const dy = cueBall.y - dragNow.y;
-        const power = Math.min(16, Math.hypot(dx, dy) * 0.14);
-        const angle = Math.atan2(dy, dx);
-        cueBall.vx = Math.cos(angle) * power;
-        cueBall.vy = Math.sin(angle) * power;
+        const power = Math.min(MAX_POWER, Math.hypot(dx, dy) * 0.14);
+        if (power > 0.4) {
+          const angle = Math.atan2(dy, dx);
+          cueBall.vx = Math.cos(angle) * power;
+          cueBall.vy = Math.sin(angle) * power;
+          wasMoving = true;
+          sfx.cue(power / MAX_POWER);
+          setStatusText("Bolas en movimiento...");
+        } else {
+          setStatusText("Potencia: 0%");
+        }
       }
-      dragStart = null;
       dragNow = null;
     });
 

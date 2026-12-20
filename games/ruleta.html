@@ -3,100 +3,326 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ruleta Europea</title>
+  <title>Ruleta Europea • Casino</title>
   <style>
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    @keyframes pulseMsg {
+      0% { transform: scale(0.97); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes winGlow {
+      0%, 100% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 rgba(251, 191, 36, 0); }
+      50% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 32px rgba(251, 191, 36, 0.42); }
+    }
+    @keyframes loseShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes chipPop {
+      0% { transform: scale(0.84) translateY(3px); }
+      65% { transform: scale(1.1); translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
     body {
-      background: radial-gradient(circle at top, #131b29, #080b10);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.13), transparent 45%),
+        radial-gradient(circle at top, #172133 0%, #06090f 100%);
       color: #f8fafc;
       min-height: 100vh;
       display: flex;
       justify-content: center;
+      align-items: center;
       padding: 24px 16px;
     }
+
     .app {
       width: 100%;
-      max-width: 620px;
-      background: #131924;
-      border: 1px solid rgba(251, 191, 36, 0.25);
-      border-radius: 18px;
+      max-width: 660px;
+      background: linear-gradient(180deg, #161e2c 0%, #0e141f 100%);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 22px;
       padding: 22px;
       text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
       animation: fadeSlide 0.35s ease;
     }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .back-btn {
-      background: #1e293b;
+    .app.win-anim { animation: winGlow 1s ease 2; }
+    .app.lose-anim { animation: loseShake 0.4s ease; }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn, .toggle-btn {
+      background: linear-gradient(180deg, #1e293b, #111827);
       color: #fbbf24;
-      border: 1px solid #334155;
+      border: 1px solid rgba(251, 191, 36, 0.3);
       text-decoration: none;
       padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.88rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
       font-weight: 700;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .back-btn:hover { transform: translateX(-2px); border-color: #fbbf24; }
-    .bank strong { color: #fbbf24; }
-    .wheel-wrap { position: relative; display: inline-block; margin: 10px 0 14px; }
+    .back-btn:hover, .toggle-btn:hover {
+      transform: translateY(-1px);
+      border-color: #fbbf24;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
+    }
+    .toggle-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .bank {
+      display: flex;
+      gap: 16px;
+      font-size: 0.92rem;
+      background: #090d14;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .bank strong {
+      color: #fbbf24;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+    .bank strong.bump { animation: chipPop 0.26s ease; }
+
+    .stage {
+      background: radial-gradient(ellipse at 50% 35%, #1c5c43 0%, #113b2b 62%, #092219 100%);
+      border: 3px solid #92400e;
+      outline: 2px solid rgba(251, 191, 36, 0.35);
+      outline-offset: -7px;
+      border-radius: 22px;
+      padding: 18px 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55), 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .wheel-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0 12px;
+      padding: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #b45309, #451a03 85%);
+      border: 3px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+    }
+
     .pointer {
       position: absolute;
-      top: -6px;
+      top: -12px;
       left: 50%;
       transform: translateX(-50%);
       width: 0;
       height: 0;
-      border-left: 10px solid transparent;
-      border-right: 10px solid transparent;
-      border-top: 18px solid #fbbf24;
-      z-index: 2;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 24px solid #fbbf24;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.65));
+      z-index: 3;
     }
-    canvas { display: block; max-width: 100%; }
-    .bets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-    .bet-btn {
-      padding: 10px 6px;
-      border-radius: 10px;
-      border: 2px solid transparent;
-      font-weight: 700;
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      border-radius: 50%;
+    }
+
+    .history {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      flex-wrap: wrap;
+    }
+    .history-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(253, 230, 138, 0.75);
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .pill {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #fff;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+    }
+    .pill.green { background: #16a34a; }
+    .pill.red { background: #dc2626; }
+    .pill.black { background: #111827; }
+
+    .chips-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px dashed rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      font-weight: 900;
+      font-size: 0.8rem;
       color: #fff;
       cursor: pointer;
-      transition: transform 0.15s ease;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
     }
-    .bet-btn.selected { border-color: #fbbf24; transform: scale(1.03); }
-    .b-red { background: #dc2626; }
-    .b-black { background: #1e293b; }
-    .b-even { background: #0284c7; }
-    .b-odd { background: #7c3aed; }
-    .spin-btn {
-      background: linear-gradient(180deg, #fbbf24, #d97706);
-      color: #0f172a;
-      border: none;
-      padding: 12px 26px;
-      border-radius: 10px;
+    .chip:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.08);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55);
+    }
+    .chip:active:not(:disabled) { transform: scale(0.95); }
+    .chip.pop { animation: chipPop 0.24s ease; }
+    .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+    .c10 { background: radial-gradient(circle at 35% 30%, #3b82f6, #1d4ed8); }
+    .c25 { background: radial-gradient(circle at 35% 30%, #22c55e, #15803d); }
+    .c50 { background: radial-gradient(circle at 35% 30%, #ef4444, #b91c1c); }
+    .c100 {
+      background: radial-gradient(circle at 35% 30%, #1f2937, #090d16);
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+
+    .bets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 500px) {
+      .bets { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .bet-btn {
+      padding: 11px 8px;
+      border-radius: 11px;
+      border: 2px solid rgba(255, 255, 255, 0.12);
       font-weight: 800;
-      font-size: 1rem;
+      color: #fff;
       cursor: pointer;
-      transition: transform 0.15s ease;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .spin-btn:hover:not(:disabled) { transform: translateY(-2px); }
-    .spin-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .msg { margin-top: 12px; font-weight: 700; color: #fbbf24; min-height: 24px; }
+    .bet-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .bet-btn.selected {
+      border-color: #fbbf24;
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
+    }
+    .bet-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .b-red { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    .b-black { background: linear-gradient(180deg, #273449, #111827); }
+    .b-even { background: linear-gradient(180deg, #0ea5e9, #0369a1); }
+    .b-odd { background: linear-gradient(180deg, #8b5cf6, #6d28d9); }
+
+    .spin-btn {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 55%, #d97706 100%);
+      color: #0f172a;
+      border: 1px solid rgba(254, 243, 199, 0.65);
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(217, 119, 6, 0.32);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 11px 22px rgba(251, 191, 36, 0.4);
+      filter: brightness(1.04);
+    }
+    .spin-btn:active:not(:disabled) { transform: translateY(0); }
+    .spin-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    .msg {
+      margin-top: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      background: rgba(9, 13, 20, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 12px;
+      padding: 9px 14px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
   </style>
 </head>
 <body>
-  <main class="app">
+  <main class="app" id="app">
     <div class="top">
-      <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
-      <div class="bank">Fichas: <strong id="bal">1000</strong> · Apuesta: <strong>50</strong></div>
+      <div class="top-left">
+        <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+        <button type="button" class="toggle-btn" id="soundBtn" title="Efectos de sonido">🔊 Sonido ON</button>
+      </div>
+      <div class="bank">
+        <span>Fichas: <strong id="bal">1000</strong></span>
+        <span>Apuesta: <strong id="bet">50</strong></span>
+      </div>
     </div>
 
-    <div class="wheel-wrap">
-      <div class="pointer"></div>
-      <canvas id="wheel" width="280" height="280"></canvas>
+    <div class="stage">
+      <div class="wheel-wrap">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="300" height="300"></canvas>
+      </div>
+      <div class="history" id="history">
+        <span class="history-label">Últimos:</span>
+      </div>
+    </div>
+
+    <div class="chips-row">
+      <button type="button" class="chip c10" data-val="10">10</button>
+      <button type="button" class="chip c25" data-val="25">25</button>
+      <button type="button" class="chip c50" data-val="50">50</button>
+      <button type="button" class="chip c100" data-val="100">100</button>
     </div>
 
     <div class="bets">
@@ -107,26 +333,133 @@
     </div>
 
     <button type="button" class="spin-btn" id="spinBtn">Girar Ruleta (50 fichas)</button>
-    <div class="msg" id="msg">Elige tu apuesta y gira la rueda.</div>
+    <div class="msg" id="msg">Elige tu ficha, tu apuesta y gira la rueda.</div>
   </main>
 
   <script>
     const NUMBERS = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
     const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
+    const appEl = document.getElementById("app");
     const canvas = document.getElementById("wheel");
     const ctx = canvas.getContext("2d");
     const balEl = document.getElementById("bal");
+    const betEl = document.getElementById("bet");
     const spinBtn = document.getElementById("spinBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const historyEl = document.getElementById("history");
     const msgEl = document.getElementById("msg");
 
-    let balance = 1000, betType = "red", angle = 0, spinning = false;
+    let balance = 1000, bet = 50, betType = "red", angle = 0, spinning = false;
+    let soundEnabled = true, audioCtx = null, lastPocketIndex = -1;
+    const recentNumbers = [];
 
-    function drawWheel(rot) {
-      const cx = canvas.width / 2, cy = canvas.height / 2, r = 130;
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone({ freq = 440, endFreq = null, duration = 0.12, type = "sine", gainVal = 0.12, delay = 0 }) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(gainVal, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    const sfx = {
+      chip() {
+        playTone({ freq: 1450, endFreq: 2100, duration: 0.055, type: "triangle", gainVal: 0.11 });
+        playTone({ freq: 2350, endFreq: 1850, duration: 0.045, type: "sine", gainVal: 0.06, delay: 0.025 });
+      },
+      tick() {
+        playTone({ freq: 920, endFreq: 520, duration: 0.03, type: "triangle", gainVal: 0.065 });
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          playTone({ freq: n, duration: 0.18, type: "triangle", gainVal: 0.11, delay: idx * 0.075 });
+        });
+      },
+      lose() {
+        playTone({ freq: 310, endFreq: 205, duration: 0.15, type: "sawtooth", gainVal: 0.055, delay: 0 });
+        playTone({ freq: 205, endFreq: 130, duration: 0.22, type: "sawtooth", gainVal: 0.055, delay: 0.13 });
+      }
+    };
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 Sonido ON" : "🔇 Sonido OFF";
+      soundBtn.classList.toggle("muted", !soundEnabled);
+      if (soundEnabled) {
+        getAudioCtx();
+        sfx.chip();
+      }
+    });
+
+    function triggerBump(el) {
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+    }
+
+    function triggerOutcome(type) {
+      appEl.classList.remove("win-anim", "lose-anim");
+      void appEl.offsetWidth;
+      if (type === "win") appEl.classList.add("win-anim");
+      else if (type === "lose") appEl.classList.add("lose-anim");
+    }
+
+    function updateBank() {
+      balEl.textContent = String(balance);
+      betEl.textContent = String(bet);
+      triggerBump(balEl);
+      triggerBump(betEl);
+      spinBtn.textContent = `Girar Ruleta (${bet} fichas)`;
+    }
+
+    function setMsg(text) {
+      msgEl.style.animation = "none";
+      void msgEl.offsetWidth;
+      msgEl.style.animation = "pulseMsg 0.32s ease";
+      msgEl.textContent = text;
+    }
+
+    function renderHistory() {
+      historyEl.innerHTML = `<span class="history-label">Últimos:</span>`;
+      recentNumbers.slice(-8).forEach((num) => {
+        const pill = document.createElement("span");
+        const cls = num === 0 ? "green" : REDS.has(num) ? "red" : "black";
+        pill.className = `pill ${cls}`;
+        pill.textContent = String(num);
+        historyEl.appendChild(pill);
+      });
+    }
+
+    function drawWheel(rot, highlightIdx = -1) {
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = 138;
       const slice = (Math.PI * 2) / NUMBERS.length;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
       NUMBERS.forEach((num, i) => {
         const start = rot + i * slice - Math.PI / 2;
         const end = start + slice;
@@ -134,27 +467,51 @@
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, r, start, end);
         ctx.closePath();
-        ctx.fillStyle = num === 0 ? "#16a34a" : REDS.has(num) ? "#dc2626" : "#111827";
+
+        const baseColor = num === 0 ? "#16a34a" : REDS.has(num) ? "#dc2626" : "#111827";
+        ctx.fillStyle = i === highlightIdx ? "#f59e0b" : baseColor;
         ctx.fill();
         ctx.strokeStyle = "#fbbf24";
-        ctx.lineWidth = 0.7;
+        ctx.lineWidth = i === highlightIdx ? 2 : 0.85;
         ctx.stroke();
 
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(start + slice / 2);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 9px system-ui";
+        ctx.fillStyle = i === highlightIdx ? "#0f172a" : "#fff";
+        ctx.font = "bold 10px system-ui";
         ctx.textAlign = "right";
-        ctx.fillText(String(num), r - 8, 3);
+        ctx.fillText(String(num), r - 9, 3.5);
         ctx.restore();
       });
 
+      // Aro interior y centro de casino
       ctx.beginPath();
-      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-      ctx.fillStyle = "#78350f";
+      ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+      ctx.fillStyle = "#111827";
       ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fbbf24";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.fillStyle = "#92400e";
+      ctx.fill();
+      ctx.stroke();
     }
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (spinning) return;
+        bet = Number(btn.dataset.val);
+        btn.classList.remove("pop");
+        void btn.offsetWidth;
+        btn.classList.add("pop");
+        sfx.chip();
+        updateBank();
+      });
+    });
 
     document.querySelectorAll(".bet-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -162,37 +519,62 @@
         document.querySelectorAll(".bet-btn").forEach((b) => b.classList.remove("selected"));
         btn.classList.add("selected");
         betType = btn.dataset.type;
+        sfx.chip();
       });
     });
 
+    function setControlsDisabled(disabled) {
+      spinBtn.disabled = disabled;
+      document.querySelectorAll(".chip, .bet-btn").forEach((el) => {
+        el.disabled = disabled;
+      });
+    }
+
     spinBtn.addEventListener("click", () => {
       if (spinning) return;
-      if (balance < 50) balance = 500;
-      balance -= 50;
-      balEl.textContent = String(balance);
+      if (balance <= 0) {
+        balance = 500;
+        setMsg("Recarga automática de 500 fichas.");
+      }
+      if (bet > balance) bet = balance;
+      if (bet <= 0) bet = Math.min(10, balance);
+
+      balance -= bet;
+      updateBank();
       spinning = true;
-      spinBtn.disabled = true;
-      msgEl.textContent = "Girando...";
+      setControlsDisabled(true);
+      appEl.classList.remove("win-anim", "lose-anim");
+      setMsg("La bola está girando...");
 
       const targetIndex = Math.floor(Math.random() * NUMBERS.length);
       const slice = (Math.PI * 2) / NUMBERS.length;
-      const extraSpins = Math.PI * 2 * (5 + Math.floor(Math.random() * 3));
+      const extraSpins = Math.PI * 2 * (6 + Math.floor(Math.random() * 3));
       const targetAngle = extraSpins - (targetIndex + 0.5) * slice;
       const startAngle = angle % (Math.PI * 2);
-      const duration = 3400;
+      const duration = 3800;
       const startTime = performance.now();
+      lastPocketIndex = -1;
 
       function frame(now) {
         const t = Math.min(1, (now - startTime) / duration);
-        const ease = 1 - Math.pow(1 - t, 3);
+        const ease = 1 - Math.pow(1 - t, 3.3);
         angle = startAngle + (targetAngle - startAngle) * ease;
-        drawWheel(angle);
+
+        const norm = (((-angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const currentIdx = Math.floor(norm / slice) % NUMBERS.length;
+        if (currentIdx !== lastPocketIndex) {
+          lastPocketIndex = currentIdx;
+          sfx.tick();
+        }
+
+        drawWheel(angle, t === 1 ? targetIndex : -1);
 
         if (t < 1) {
           requestAnimationFrame(frame);
         } else {
           spinning = false;
-          spinBtn.disabled = false;
+          setControlsDisabled(false);
+
           const winNum = NUMBERS[targetIndex];
           const isRed = REDS.has(winNum);
           const won =
@@ -201,18 +583,35 @@
             (betType === "even" && winNum !== 0 && winNum % 2 === 0) ||
             (betType === "odd" && winNum % 2 === 1);
 
+          recentNumbers.push(winNum);
+          renderHistory();
+
+          const colorLabel = winNum === 0 ? "Verde" : isRed ? "Rojo" : "Negro";
           if (won) {
-            balance += 100;
-            msgEl.textContent = `Salió el ${winNum} (${winNum === 0 ? "Verde" : isRed ? "Rojo" : "Negro"}). ¡Ganaste 100 fichas!`;
+            const payout = bet * 2;
+            balance += payout;
+            triggerOutcome("win");
+            sfx.win();
+            setMsg(`Salió el ${winNum} (${colorLabel}). ¡Ganaste ${payout} fichas!`);
           } else {
-            msgEl.textContent = `Salió el ${winNum} (${winNum === 0 ? "Verde" : isRed ? "Rojo" : "Negro"}). Suerte en la próxima.`;
+            triggerOutcome("lose");
+            sfx.lose();
+            setMsg(`Salió el ${winNum} (${colorLabel}). Suerte en la próxima.`);
           }
-          balEl.textContent = String(balance);
+
+          if (balance <= 0) {
+            balance = 500;
+            setMsg(`${msgEl.textContent} (Recarga de 500 fichas)`);
+          }
+          if (bet > balance) bet = balance;
+          updateBank();
         }
       }
+
       requestAnimationFrame(frame);
     });
 
+    updateBank();
     drawWheel(0);
   </script>
 </body>

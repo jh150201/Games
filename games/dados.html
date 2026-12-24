@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dados Casino • Casino</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseMsg {
+      0% { transform: scale(0.97); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes winGlow {
+      0%, 100% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 rgba(251, 191, 36, 0); }
+      50% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 32px rgba(251, 191, 36, 0.42); }
+    }
+    @keyframes loseShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes chipPop {
+      0% { transform: scale(0.84) translateY(3px); }
+      65% { transform: scale(1.1) translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-14deg) scale(1.08) translateY(-6px); }
+      50% { transform: rotate(12deg) scale(1.05) translateY(-3px); }
+      75% { transform: rotate(-8deg) scale(1.06) translateY(-5px); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.13), transparent 45%),
+        radial-gradient(circle at top, #172133 0%, #06090f 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 660px;
+      background: linear-gradient(180deg, #161e2c 0%, #0e141f 100%);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      animation: fadeSlide 0.35s ease;
+    }
+    .app.win-anim { animation: winGlow 1s ease 2; }
+    .app.lose-anim { animation: loseShake 0.4s ease; }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn, .toggle-btn {
+      background: linear-gradient(180deg, #1e293b, #111827);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .back-btn:hover, .toggle-btn:hover {
+      transform: translateY(-1px);
+      border-color: #fbbf24;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
+    }
+    .toggle-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .bank {
+      display: flex;
+      gap: 16px;
+      font-size: 0.92rem;
+      background: #090d14;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .bank strong {
+      color: #fbbf24;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+    .bank strong.bump { animation: chipPop 0.26s ease; }
+
+    .stage {
+      background: radial-gradient(ellipse at 50% 35%, #1c5c43 0%, #113b2b 62%, #092219 100%);
+      border: 3px solid #92400e;
+      outline: 2px solid rgba(251, 191, 36, 0.35);
+      outline-offset: -7px;
+      border-radius: 22px;
+      padding: 18px 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55), 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .point-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(9, 13, 20, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fde68a;
+      margin-bottom: 14px;
+    }
+    .point-val {
+      color: #fbbf24;
+      font-size: 0.88rem;
+    }
+
+    .dice-arena {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 14px;
+    }
+
+    .die {
+      width: 78px;
+      height: 78px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 100%);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.85);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 11px;
+      gap: 4px;
+    }
+    .die.rolling {
+      animation: diceRoll 0.24s ease infinite;
+    }
+
+    .pip {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin: auto;
+      background: transparent;
+    }
+    .pip.on {
+      background: #0f172a;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25);
+    }
+    .die.red-pips .pip.on {
+      background: #dc2626;
+    }
+
+    .sum-badge {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #fbbf24;
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      flex-wrap: wrap;
+    }
+    .history-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(253, 230, 138, 0.75);
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .pill {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #fff;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+    }
+    .pill.hot { background: #16a34a; }
+    .pill.craps { background: #dc2626; }
+    .pill.mid { background: #1e293b; }
+
+    .chips-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px dashed rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      font-weight: 900;
+      font-size: 0.8rem;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+    .chip:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.08);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55);
+    }
+    .chip:active:not(:disabled) { transform: scale(0.95); }
+    .chip.pop { animation: chipPop 0.24s ease; }
+    .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+    .c10 { background: radial-gradient(circle at 35% 30%, #3b82f6, #1d4ed8); }
+    .c25 { background: radial-gradient(circle at 35% 30%, #22c55e, #15803d); }
+    .c50 { background: radial-gradient(circle at 35% 30%, #ef4444, #b91c1c); }
+    .c100 {
+      background: radial-gradient(circle at 35% 30%, #1f2937, #090d16);
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+
+    .bets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 500px) {
+      .bets { grid-template-columns: 1fr; }
+    }
+
+    .bet-btn {
+      padding: 11px 8px;
+      border-radius: 11px;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .bet-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .bet-btn.selected {
+      border-color: #fbbf24;
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
+    }
+    .bet-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .b-pass { background: linear-gradient(180deg, #16a34a, #15803d); }
+    .b-dont { background: linear-gradient(180deg, #dc2626, #991b1b); }
+    .b-seven { background: linear-gradient(180deg, #0ea5e9, #0369a1); }
+
+    .roll-btn {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 55%, #d97706 100%);
+      color: #0f172a;
+      border: 1px solid rgba(254, 243, 199, 0.65);
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(217, 119, 6, 0.32);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .roll-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 11px 22px rgba(251, 191, 36, 0.4);
+      filter: brightness(1.04);
+    }
+    .roll-btn:active:not(:disabled) { transform: translateY(0); }
+    .roll-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    .msg {
+      margin-top: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      background: rgba(9, 13, 20, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 12px;
+      padding: 9px 14px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="top">
+      <div class="top-left">
+        <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+        <button type="button" class="toggle-btn" id="soundBtn" title="Efectos de sonido">🔊 Sonido ON</button>
+      </div>
+      <div class="bank">
+        <span>Fichas: <strong id="bal">1000</strong></span>
+        <span>Apuesta: <strong id="bet">50</strong></span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="point-bar">
+        <span>Punto actual:</span>
+        <strong class="point-val" id="pointVal">OFF (Tirada inicial)</strong>
+      </div>
+
+      <div class="dice-arena">
+        <div class="die red-pips" id="die1" aria-label="Dado 1"></div>
+        <div class="die" id="die2" aria-label="Dado 2"></div>
+      </div>
+
+      <div class="sum-badge" id="sumBadge">Suma: —</div>
+
+      <div class="history" id="history">
+        <span class="history-label">Últimas:</span>
+      </div>
+    </div>
+
+    <div class="chips-row">
+      <button type="button" class="chip c10" data-val="10">10</button>
+      <button type="button" class="chip c25" data-val="25">25</button>
+      <button type="button" class="chip c50" data-val="50">50</button>
+      <button type="button" class="chip c100" data-val="100">100</button>
+    </div>
+
+    <div class="bets">
+      <button type="button" class="bet-btn b-pass selected" data-type="pass">Línea de Pase (2x)</button>
+      <button type="button" class="bet-btn b-dont" data-type="dontpass">No Pase (2x)</button>
+      <button type="button" class="bet-btn b-seven" data-type="seven">Siete Directo (5x)</button>
+    </div>
+
+    <button type="button" class="roll-btn" id="rollBtn">Lanzar Dados (50 fichas)</button>
+    <div class="msg" id="msg">Elige tu ficha, tu tipo de apuesta y lanza los dados.</div>
+  </main>
+
+  <script>
+    // Posiciones en cuadrícula 3x3 (índices 0..8) para cada cara del dado
+    const PIP_MAP = {
+      1: [4],
+      2: [2, 6],
+      3: [2, 4, 6],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    const appEl = document.getElementById("app");
+    const balEl = document.getElementById("bal");
+    const betEl = document.getElementById("bet");
+    const pointValEl = document.getElementById("pointVal");
+    const die1El = document.getElementById("die1");
+    const die2El = document.getElementById("die2");
+    const sumBadgeEl = document.getElementById("sumBadge");
+    const historyEl = document.getElementById("history");
+    const rollBtn = document.getElementById("rollBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const msgEl = document.getElementById("msg");
+
+    let balance = 1000, bet = 50, activeBet = 0, betType = "pass";
+    let point = null, rolling = false;
+    let soundEnabled = true, audioCtx = null;
+    const recentSums = [];
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone({ freq = 440, endFreq = null, duration = 0.12, type = "sine", gainVal = 0.12, delay = 0 }) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(gainVal, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    const sfx = {
+      chip() {
+        playTone({ freq: 1450, endFreq: 2100, duration: 0.055, type: "triangle", gainVal: 0.11 });
+        playTone({ freq: 2350, endFreq: 1850, duration: 0.045, type: "sine", gainVal: 0.06, delay: 0.025 });
+      },
+      shake() {
+        playTone({ freq: 380, endFreq: 520, duration: 0.035, type: "triangle", gainVal: 0.06 });
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          playTone({ freq: n, duration: 0.18, type: "triangle", gainVal: 0.11, delay: idx * 0.075 });
+        });
+      },
+      lose() {
+        playTone({ freq: 310, endFreq: 205, duration: 0.15, type: "sawtooth", gainVal: 0.055, delay: 0 });
+        playTone({ freq: 205, endFreq: 130, duration: 0.22, type: "sawtooth", gainVal: 0.055, delay: 0.13 });
+      }
+    };
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 Sonido ON" : "🔇 Sonido OFF";
+      soundBtn.classList.toggle("muted", !soundEnabled);
+      if (soundEnabled) {
+        getAudioCtx();
+        sfx.chip();
+      }
+    });
+
+    function renderDie(el, value) {
+      const active = new Set(PIP_MAP[value] || []);
+      el.innerHTML = "";
+      for (let i = 0; i < 9; i++) {
+        const pip = document.createElement("span");
+        pip.className = `pip${active.has(i) ? " on" : ""}`;
+        el.appendChild(pip);
+      }
+    }
+
+    function triggerBump(el) {
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+    }
+
+    function triggerOutcome(type) {
+      appEl.classList.remove("win-anim", "lose-anim");
+      void appEl.offsetWidth;
+      if (type === "win") appEl.classList.add("win-anim");
+      else if (type === "lose") appEl.classList.add("lose-anim");
+    }
+
+    function updatePointUI() {
+      pointValEl.textContent = point === null ? "OFF (Tirada inicial)" : `PUNTO ${point}`;
+    }
+
+    function updateBank() {
+      balEl.textContent = String(balance);
+      betEl.textContent = String(point !== null && activeBet > 0 ? activeBet : bet);
+      triggerBump(balEl);
+      triggerBump(betEl);
+      rollBtn.textContent = point !== null
+        ? `Lanzar por el Punto ${point} (${activeBet} fichas)`
+        : `Lanzar Dados (${bet} fichas)`;
+    }
+
+    function setMsg(text) {
+      msgEl.style.animation = "none";
+      void msgEl.offsetWidth;
+      msgEl.style.animation = "pulseMsg 0.32s ease";
+      msgEl.textContent = text;
+    }
+
+    function renderHistory() {
+      historyEl.innerHTML = `<span class="history-label">Últimas:</span>`;
+      recentSums.slice(-8).forEach((sum) => {
+        const pill = document.createElement("span");
+        const cls = (sum === 7 || sum === 11) ? "hot" : (sum === 2 || sum === 3 || sum === 12) ? "craps" : "mid";
+        pill.className = `pill ${cls}`;
+        pill.textContent = String(sum);
+        historyEl.appendChild(pill);
+      });
+    }
+
+    function setControlsDisabled(disabled) {
+      rollBtn.disabled = disabled;
+      document.querySelectorAll(".chip").forEach((c) => {
+        c.disabled = disabled || point !== null;
+      });
+      document.querySelectorAll(".bet-btn").forEach((b) => {
+        b.disabled = disabled || point !== null;
+      });
+    }
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (rolling || point !== null) return;
+        bet = Number(btn.dataset.val);
+        btn.classList.remove("pop");
+        void btn.offsetWidth;
+        btn.classList.add("pop");
+        sfx.chip();
+        updateBank();
+      });
+    });
+
+    document.querySelectorAll(".bet-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (rolling || point !== null) return;
+        document.querySelectorAll(".bet-btn").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        betType = btn.dataset.type;
+        sfx.chip();
+      });
+    });
+
+    function settleBet(won, multiplier, text) {
+      if (won) {
+        const payout = activeBet * multiplier;
+        balance += payout;
+        triggerOutcome("win");
+        sfx.win();
+        setMsg(`${text} ¡Ganaste ${payout} fichas!`);
+      } else {
+        triggerOutcome("lose");
+        sfx.lose();
+        setMsg(`${text} Perdiste ${activeBet} fichas.`);
+      }
+      point = null;
+      activeBet = 0;
+
+      if (balance <= 0) {
+        balance = 500;
+        setMsg(`${msgEl.textContent} (Recarga de 500 fichas)`);
+      }
+      if (bet > balance) bet = balance;
+      updatePointUI();
+      updateBank();
+      setControlsDisabled(false);
+    }
+
+    rollBtn.addEventListener("click", () => {
+      if (rolling) return;
+
+      if (point === null) {
+        if (balance <= 0) balance = 500;
+        if (bet > balance) bet = balance;
+        if (bet <= 0) bet = Math.min(10, balance);
+        activeBet = bet;
+        balance -= activeBet;
+        updateBank();
+      }
+
+      rolling = true;
+      setControlsDisabled(true);
+      appEl.classList.remove("win-anim", "lose-anim");
+      die1El.classList.add("rolling");
+      die2El.classList.add("rolling");
+      setMsg("Lanzando los dados...");
+
+      const final1 = 1 + Math.floor(Math.random() * 6);
+      const final2 = 1 + Math.floor(Math.random() * 6);
+      const sum = final1 + final2;
+
+      const start = performance.now();
+      const duration = 900;
+      let lastTick = 0;
+
+      function step(now) {
+        const elapsed = now - start;
+        if (elapsed < duration) {
+          const r1 = 1 + Math.floor(Math.random() * 6);
+          const r2 = 1 + Math.floor(Math.random() * 6);
+          renderDie(die1El, r1);
+          renderDie(die2El, r2);
+          sumBadgeEl.textContent = `Suma: ${r1 + r2}`;
+          if (now - lastTick > 95) {
+            lastTick = now;
+            sfx.shake();
+          }
+          requestAnimationFrame(step);
+          return;
+        }
+
+        die1El.classList.remove("rolling");
+        die2El.classList.remove("rolling");
+        renderDie(die1El, final1);
+        renderDie(die2El, final2);
+        sumBadgeEl.textContent = `Suma: ${sum} (${final1} + ${final2})`;
+
+        recentSums.push(sum);
+        renderHistory();
+        rolling = false;
+
+        if (betType === "seven") {
+          settleBet(sum === 7, 5, `Salió ${sum}.`);
+          return;
+        }
+
+        if (point === null) {
+          if (betType === "pass") {
+            if (sum === 7 || sum === 11) {
+              settleBet(true, 2, `¡Natural con ${sum}!`);
+            } else if (sum === 2 || sum === 3 || sum === 12) {
+              settleBet(false, 0, `¡Craps! Salió ${sum}.`);
+            } else {
+              point = sum;
+              updatePointUI();
+              updateBank();
+              setControlsDisabled(false);
+              setMsg(`Punto fijado en ${point}. Vuelve a lanzar para repetir ${point} antes de un 7.`);
+            }
+          } else {
+            // dontpass
+            if (sum === 2 || sum === 3) {
+              settleBet(true, 2, `¡Salió ${sum} a favor de No Pase!`);
+            } else if (sum === 7 || sum === 11) {
+              settleBet(false, 0, `Salió ${sum} en la salida.`);
+            } else if (sum === 12) {
+              balance += activeBet;
+              point = null;
+              activeBet = 0;
+              updatePointUI();
+              updateBank();
+              setControlsDisabled(false);
+              setMsg("Salió 12 (Push en No Pase): recuperas tu apuesta.");
+            } else {
+              point = sum;
+              updatePointUI();
+              updateBank();
+              setControlsDisabled(false);
+              setMsg(`Punto en ${point}. Ganas si sale 7 antes que ${point}.`);
+            }
+          }
+        } else {
+          // Fase de Punto
+          if (betType === "pass") {
+            if (sum === point) {
+              settleBet(true, 2, `¡Lograste el punto ${point}!`);
+            } else if (sum === 7) {
+              settleBet(false, 0, "¡Salió 7 antes del punto!");
+            } else {
+              setControlsDisabled(false);
+              setMsg(`Salió ${sum}. Sigue buscando el punto ${point} (evita el 7).`);
+            }
+          } else {
+            // dontpass en fase de punto
+            if (sum === 7) {
+              settleBet(true, 2, `¡Salió 7 antes del punto ${point}!`);
+            } else if (sum === point) {
+              settleBet(false, 0, `¡Salió el punto ${point}!`);
+            } else {
+              setControlsDisabled(false);
+              setMsg(`Salió ${sum}. Gana No Pase si sale 7 antes de ${point}.`);
+            }
+          }
+        }
+      }
+
+      requestAnimationFrame(step);
+    });
+
+    renderDie(die1El, 5);
+    renderDie(die2El, 2);
+    updatePointUI();
+    updateBank();
+    setControlsDisabled(false);
+  </script>
+</body>
+</html>

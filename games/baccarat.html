@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Póker • Casino</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseMsg {
+      0% { transform: scale(0.97); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes winGlow {
+      0%, 100% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 rgba(251, 191, 36, 0); }
+      50% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 32px rgba(251, 191, 36, 0.42); }
+    }
+    @keyframes loseShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes chipPop {
+      0% { transform: scale(0.84) translateY(3px); }
+      65% { transform: scale(1.1) translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes cardDeal {
+      from { opacity: 0; transform: translateY(-16px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.13), transparent 45%),
+        radial-gradient(circle at top, #172133 0%, #06090f 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 660px;
+      background: linear-gradient(180deg, #161e2c 0%, #0e141f 100%);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      animation: fadeSlide 0.35s ease;
+    }
+    .app.win-anim { animation: winGlow 1s ease 2; }
+    .app.lose-anim { animation: loseShake 0.4s ease; }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn, .toggle-btn {
+      background: linear-gradient(180deg, #1e293b, #111827);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .back-btn:hover, .toggle-btn:hover {
+      transform: translateY(-1px);
+      border-color: #fbbf24;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
+    }
+    .toggle-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .bank {
+      display: flex;
+      gap: 16px;
+      font-size: 0.92rem;
+      background: #090d14;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .bank strong {
+      color: #fbbf24;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+    .bank strong.bump { animation: chipPop 0.26s ease; }
+
+    .stage {
+      background: radial-gradient(ellipse at 50% 35%, #1c5c43 0%, #113b2b 62%, #092219 100%);
+      border: 3px solid #92400e;
+      outline: 2px solid rgba(251, 191, 36, 0.35);
+      outline-offset: -7px;
+      border-radius: 22px;
+      padding: 16px 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55), 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .paytable {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: rgba(9, 13, 20, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 12px;
+      padding: 8px;
+      margin-bottom: 16px;
+      font-size: 0.73rem;
+    }
+    @media (max-width: 520px) {
+      .paytable { grid-template-columns: repeat(2, 1fr); }
+    }
+    .pay-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 6px;
+      border-radius: 6px;
+      color: #e2e8f0;
+    }
+    .pay-item strong {
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+    .pay-item.active-hand {
+      background: rgba(251, 191, 36, 0.22);
+      outline: 1px solid #fbbf24;
+    }
+
+    .hand-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card {
+      width: 68px;
+      height: 98px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #0f172a;
+      border: 2px solid rgba(15, 23, 42, 0.22);
+      box-shadow: 0 7px 14px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 7px;
+      font-weight: 900;
+      cursor: pointer;
+      user-select: none;
+      animation: cardDeal 0.22s ease;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover:not(.locked) {
+      transform: translateY(-4px);
+    }
+    .card.red { color: #dc2626; }
+    .card.held {
+      border-color: #fbbf24;
+      transform: translateY(-6px);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(251, 191, 36, 0.45);
+    }
+    .card.back {
+      background: repeating-linear-gradient(45deg, #1e293b 0, #1e293b 6px, #0f172a 6px, #0f172a 12px);
+      border: 2px solid #fbbf24;
+      color: transparent;
+      cursor: default;
+    }
+    .card-top { font-size: 0.85rem; line-height: 1; text-align: left; }
+    .card-suit { font-size: 1.55rem; line-height: 1; text-align: center; }
+    .card-bot { font-size: 0.85rem; line-height: 1; text-align: right; transform: rotate(180deg); }
+
+    .hold-tag {
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(9, 13, 20, 0.6);
+      color: rgba(253, 230, 138, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.2);
+      min-height: 20px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .hold-tag.on {
+      background: #fbbf24;
+      color: #0f172a;
+      border-color: #fef3c7;
+    }
+
+    .history {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      flex-wrap: wrap;
+    }
+    .history-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(253, 230, 138, 0.75);
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fff;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+    }
+    .pill.win { background: #16a34a; }
+    .pill.lose { background: #dc2626; }
+
+    .chips-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px dashed rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      font-weight: 900;
+      font-size: 0.8rem;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+    .chip:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.08);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55);
+    }
+    .chip:active:not(:disabled) { transform: scale(0.95); }
+    .chip.pop { animation: chipPop 0.24s ease; }
+    .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+    .c10 { background: radial-gradient(circle at 35% 30%, #3b82f6, #1d4ed8); }
+    .c25 { background: radial-gradient(circle at 35% 30%, #22c55e, #15803d); }
+    .c50 { background: radial-gradient(circle at 35% 30%, #ef4444, #b91c1c); }
+    .c100 {
+      background: radial-gradient(circle at 35% 30%, #1f2937, #090d16);
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+
+    .action-btn {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 55%, #d97706 100%);
+      color: #0f172a;
+      border: 1px solid rgba(254, 243, 199, 0.65);
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(217, 119, 6, 0.32);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 11px 22px rgba(251, 191, 36, 0.4);
+      filter: brightness(1.04);
+    }
+    .action-btn:active:not(:disabled) { transform: translateY(0); }
+    .action-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    .msg {
+      margin-top: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      background: rgba(9, 13, 20, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 12px;
+      padding: 9px 14px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="top">
+      <div class="top-left">
+        <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+        <button type="button" class="toggle-btn" id="soundBtn" title="Efectos de sonido">🔊 Sonido ON</button>
+      </div>
+      <div class="bank">
+        <span>Fichas: <strong id="bal">1000</strong></span>
+        <span>Apuesta: <strong id="bet">50</strong></span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="paytable" id="paytable">
+        <div class="pay-item" data-hand="Escalera Real"><span>Escalera Real</span><strong>250x</strong></div>
+        <div class="pay-item" data-hand="Escalera Color"><span>Escalera Color</span><strong>50x</strong></div>
+        <div class="pay-item" data-hand="Póker"><span>Póker</span><strong>25x</strong></div>
+        <div class="pay-item" data-hand="Full"><span>Full</span><strong>9x</strong></div>
+        <div class="pay-item" data-hand="Color"><span>Color</span><strong>6x</strong></div>
+        <div class="pay-item" data-hand="Escalera"><span>Escalera</span><strong>4x</strong></div>
+        <div class="pay-item" data-hand="Trío"><span>Trío</span><strong>3x</strong></div>
+        <div class="pay-item" data-hand="Doble Pareja"><span>Doble Pareja</span><strong>2x</strong></div>
+        <div class="pay-item" data-hand="Pareja J+"><span>Pareja J+</span><strong>1x</strong></div>
+      </div>
+
+      <div class="hand-row" id="handRow"></div>
+
+      <div class="history" id="history">
+        <span class="history-label">Últimas:</span>
+      </div>
+    </div>
+
+    <div class="chips-row">
+      <button type="button" class="chip c10" data-val="10">10</button>
+      <button type="button" class="chip c25" data-val="25">25</button>
+      <button type="button" class="chip c50" data-val="50">50</button>
+      <button type="button" class="chip c100" data-val="100">100</button>
+    </div>
+
+    <button type="button" class="action-btn" id="actionBtn">Repartir (50 fichas)</button>
+    <div class="msg" id="msg">Elige tu ficha y reparte 5 cartas. Toca las cartas para retenerlas.</div>
+  </main>
+
+  <script>
+    const SUITS = ["♠", "♥", "♦", "♣"];
+    const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+    const RANK_VAL = Object.fromEntries(RANKS.map((r, i) => [r, i + 2]));
+
+    const PAYOUTS = [
+      { name: "Escalera Real", mult: 250 },
+      { name: "Escalera Color", mult: 50 },
+      { name: "Póker", mult: 25 },
+      { name: "Full", mult: 9 },
+      { name: "Color", mult: 6 },
+      { name: "Escalera", mult: 4 },
+      { name: "Trío", mult: 3 },
+      { name: "Doble Pareja", mult: 2 },
+      { name: "Pareja J+", mult: 1 }
+    ];
+
+    const appEl = document.getElementById("app");
+    const balEl = document.getElementById("bal");
+    const betEl = document.getElementById("bet");
+    const handRowEl = document.getElementById("handRow");
+    const historyEl = document.getElementById("history");
+    const actionBtn = document.getElementById("actionBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const msgEl = document.getElementById("msg");
+
+    let balance = 1000, bet = 50, activeBet = 0;
+    let deck = [], hand = [], held = [false, false, false, false, false];
+    let phase = "betting"; // "betting" | "holding"
+    let soundEnabled = true, audioCtx = null;
+    const recentHands = [];
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone({ freq = 440, endFreq = null, duration = 0.12, type = "sine", gainVal = 0.12, delay = 0 }) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(gainVal, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    const sfx = {
+      chip() {
+        playTone({ freq: 1450, endFreq: 2100, duration: 0.055, type: "triangle", gainVal: 0.11 });
+        playTone({ freq: 2350, endFreq: 1850, duration: 0.045, type: "sine", gainVal: 0.06, delay: 0.025 });
+      },
+      card() {
+        playTone({ freq: 640, endFreq: 420, duration: 0.05, type: "triangle", gainVal: 0.07 });
+      },
+      hold() {
+        playTone({ freq: 880, endFreq: 1120, duration: 0.04, type: "sine", gainVal: 0.06 });
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          playTone({ freq: n, duration: 0.18, type: "triangle", gainVal: 0.11, delay: idx * 0.075 });
+        });
+      },
+      lose() {
+        playTone({ freq: 310, endFreq: 205, duration: 0.15, type: "sawtooth", gainVal: 0.055, delay: 0 });
+        playTone({ freq: 205, endFreq: 130, duration: 0.22, type: "sawtooth", gainVal: 0.055, delay: 0.13 });
+      }
+    };
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 Sonido ON" : "🔇 Sonido OFF";
+      soundBtn.classList.toggle("muted", !soundEnabled);
+      if (soundEnabled) {
+        getAudioCtx();
+        sfx.chip();
+      }
+    });
+
+    function triggerBump(el) {
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+    }
+
+    function triggerOutcome(type) {
+      appEl.classList.remove("win-anim", "lose-anim");
+      void appEl.offsetWidth;
+      if (type === "win") appEl.classList.add("win-anim");
+      else if (type === "lose") appEl.classList.add("lose-anim");
+    }
+
+    function updateBank() {
+      balEl.textContent = String(balance);
+      betEl.textContent = String(phase === "holding" ? activeBet : bet);
+      triggerBump(balEl);
+      triggerBump(betEl);
+      actionBtn.textContent = phase === "holding"
+        ? "Cambiar cartas"
+        : `Repartir (${bet} fichas)`;
+    }
+
+    function setMsg(text) {
+      msgEl.style.animation = "none";
+      void msgEl.offsetWidth;
+      msgEl.style.animation = "pulseMsg 0.32s ease";
+      msgEl.textContent = text;
+    }
+
+    function renderHistory() {
+      historyEl.innerHTML = `<span class="history-label">Últimas:</span>`;
+      recentHands.slice(-8).forEach((item) => {
+        const pill = document.createElement("span");
+        pill.className = `pill ${item.won ? "win" : "lose"}`;
+        pill.textContent = item.label;
+        historyEl.appendChild(pill);
+      });
+    }
+
+    function createDeck() {
+      const d = [];
+      for (const suit of SUITS) {
+        for (const rank of RANKS) {
+          d.push({ rank, suit });
+        }
+      }
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    function drawCard() {
+      if (deck.length < 10) deck = createDeck();
+      return deck.pop();
+    }
+
+    function evaluateHand(cards) {
+      if (!cards || cards.length !== 5) return null;
+      const isFlush = cards.every((c) => c.suit === cards[0].suit);
+      const vals = cards.map((c) => RANK_VAL[c.rank]).sort((a, b) => a - b);
+      const uniqueVals = [...new Set(vals)];
+
+      let isStraight = false;
+      if (uniqueVals.length === 5) {
+        if (vals[4] - vals[0] === 4) {
+          isStraight = true;
+        } else if (JSON.stringify(vals) === JSON.stringify([2, 3, 4, 5, 14])) {
+          isStraight = true;
+        }
+      }
+
+      const counts = {};
+      for (const v of vals) counts[v] = (counts[v] || 0) + 1;
+      const freq = Object.values(counts).sort((a, b) => b - a);
+
+      if (isFlush && isStraight && vals[0] === 10) {
+        return { name: "Escalera Real", mult: 250 };
+      }
+      if (isFlush && isStraight) {
+        return { name: "Escalera Color", mult: 50 };
+      }
+      if (freq[0] === 4) {
+        return { name: "Póker", mult: 25 };
+      }
+      if (freq[0] === 3 && freq[1] === 2) {
+        return { name: "Full", mult: 9 };
+      }
+      if (isFlush) {
+        return { name: "Color", mult: 6 };
+      }
+      if (isStraight) {
+        return { name: "Escalera", mult: 4 };
+      }
+      if (freq[0] === 3) {
+        return { name: "Trío", mult: 3 };
+      }
+      if (freq[0] === 2 && freq[1] === 2) {
+        return { name: "Doble Pareja", mult: 2 };
+      }
+      if (freq[0] === 2) {
+        const pairRank = Number(Object.keys(counts).find((k) => counts[k] === 2));
+        if (pairRank >= 11) {
+          return { name: "Pareja J+", mult: 1 };
+        }
+      }
+      return null;
+    }
+
+    function highlightPaytable(handName) {
+      document.querySelectorAll(".pay-item").forEach((el) => {
+        el.classList.toggle("active-hand", Boolean(handName && el.dataset.hand === handName));
+      });
+    }
+
+    function renderHand() {
+      handRowEl.innerHTML = "";
+      const preview = phase === "holding" ? evaluateHand(hand) : null;
+      highlightPaytable(preview ? preview.name : null);
+
+      for (let i = 0; i < 5; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+
+        if (!hand[i]) {
+          const back = document.createElement("div");
+          back.className = "card back";
+          slot.appendChild(back);
+          const tag = document.createElement("span");
+          tag.className = "hold-tag";
+          tag.textContent = "—";
+          slot.appendChild(tag);
+          handRowEl.appendChild(slot);
+          continue;
+        }
+
+        const c = hand[i];
+        const isRed = c.suit === "♥" || c.suit === "♦";
+        const cardEl = document.createElement("button");
+        cardEl.type = "button";
+        cardEl.className = `card${isRed ? " red" : ""}${held[i] ? " held" : ""}${phase !== "holding" ? " locked" : ""}`;
+        cardEl.innerHTML = `
+          <span class="card-top">${c.rank}</span>
+          <span class="card-suit">${c.suit}</span>
+          <span class="card-bot">${c.rank}</span>
+        `;
+        cardEl.addEventListener("click", () => {
+          if (phase !== "holding") return;
+          held[i] = !held[i];
+          sfx.hold();
+          renderHand();
+        });
+
+        const tag = document.createElement("span");
+        tag.className = `hold-tag${held[i] ? " on" : ""}`;
+        tag.textContent = held[i] ? "RETENIDA" : phase === "holding" ? "LIBRE" : "—";
+
+        slot.appendChild(cardEl);
+        slot.appendChild(tag);
+        handRowEl.appendChild(slot);
+      }
+    }
+
+    function syncChips() {
+      document.querySelectorAll(".chip").forEach((c) => {
+        c.disabled = phase === "holding";
+      });
+    }
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (phase === "holding") return;
+        bet = Number(btn.dataset.val);
+        btn.classList.remove("pop");
+        void btn.offsetWidth;
+        btn.classList.add("pop");
+        sfx.chip();
+        updateBank();
+      });
+    });
+
+    actionBtn.addEventListener("click", () => {
+      if (phase === "betting") {
+        if (balance <= 0) balance = 500;
+        if (bet > balance) bet = balance;
+        if (bet <= 0) bet = Math.min(10, balance);
+
+        activeBet = bet;
+        balance -= activeBet;
+        phase = "holding";
+        held = [false, false, false, false, false];
+        hand = [drawCard(), drawCard(), drawCard(), drawCard(), drawCard()];
+        appEl.classList.remove("win-anim", "lose-anim");
+        sfx.card();
+        updateBank();
+        syncChips();
+        renderHand();
+
+        const currentEval = evaluateHand(hand);
+        setMsg(currentEval
+          ? `¡Ya tienes ${currentEval.name} (${currentEval.mult}x)! Elige cartas a retener y cambia.`
+          : "Selecciona las cartas que quieras retener y pulsa Cambiar cartas.");
+      } else {
+        for (let i = 0; i < 5; i++) {
+          if (!held[i]) hand[i] = drawCard();
+        }
+        held = [false, false, false, false, false];
+        phase = "betting";
+        sfx.card();
+        renderHand();
+
+        const result = evaluateHand(hand);
+        highlightPaytable(result ? result.name : null);
+
+        if (result) {
+          const payout = activeBet * result.mult;
+          balance += payout;
+          triggerOutcome("win");
+          sfx.win();
+          recentHands.push({ won: true, label: `${result.name} +${payout}` });
+          setMsg(`¡${result.name} (${result.mult}x)! Ganaste ${payout} fichas.`);
+        } else {
+          triggerOutcome("lose");
+          sfx.lose();
+          recentHands.push({ won: false, label: `-${activeBet}` });
+          setMsg(`Sin jugada ganadora. Pierdes ${activeBet} fichas.`);
+        }
+
+        activeBet = 0;
+        if (balance <= 0) {
+          balance = 500;
+          setMsg(`${msgEl.textContent} (Recarga automática de 500 fichas)`);
+        }
+        if (bet > balance) bet = balance;
+        renderHistory();
+        updateBank();
+        syncChips();
+      }
+    });
+
+    updateBank();
+    syncChips();
+    renderHand();
+  </script>
+</body>
+</html>

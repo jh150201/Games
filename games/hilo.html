@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hi-Lo • Casino</title>
+  <style>
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseMsg {
+      0% { transform: scale(0.97); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes winGlow {
+      0%, 100% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 rgba(251, 191, 36, 0); }
+      50% { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 32px rgba(251, 191, 36, 0.42); }
+    }
+    @keyframes loseShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes chipPop {
+      0% { transform: scale(0.84) translateY(3px); }
+      65% { transform: scale(1.1) translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes cardDeal {
+      from { opacity: 0; transform: translateY(-16px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.13), transparent 45%),
+        radial-gradient(circle at top, #172133 0%, #06090f 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 660px;
+      background: linear-gradient(180deg, #161e2c 0%, #0e141f 100%);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      animation: fadeSlide 0.35s ease;
+    }
+    .app.win-anim { animation: winGlow 1s ease 2; }
+    .app.lose-anim { animation: loseShake 0.4s ease; }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn, .toggle-btn {
+      background: linear-gradient(180deg, #1e293b, #111827);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .back-btn:hover, .toggle-btn:hover {
+      transform: translateY(-1px);
+      border-color: #fbbf24;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
+    }
+    .toggle-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .bank {
+      display: flex;
+      gap: 16px;
+      font-size: 0.92rem;
+      background: #090d14;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .bank strong {
+      color: #fbbf24;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+    .bank strong.bump { animation: chipPop 0.26s ease; }
+
+    .stage {
+      background: radial-gradient(ellipse at 50% 35%, #1c5c43 0%, #113b2b 62%, #092219 100%);
+      border: 3px solid #92400e;
+      outline: 2px solid rgba(251, 191, 36, 0.35);
+      outline-offset: -7px;
+      border-radius: 22px;
+      padding: 18px 16px 16px;
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55), 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      width: 78px;
+      height: 112px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #0f172a;
+      border: 2px solid #fbbf24;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7px 8px;
+      font-weight: 900;
+      animation: cardDeal 0.24s ease;
+      user-select: none;
+    }
+    .card.red { color: #dc2626; }
+    .card-top { font-size: 0.9rem; line-height: 1; text-align: left; }
+    .card-suit { font-size: 1.75rem; line-height: 1; text-align: center; }
+    .card-bot { font-size: 0.9rem; line-height: 1; text-align: right; transform: rotate(180deg); }
+
+    .streak-info {
+      text-align: left;
+      font-size: 0.82rem;
+      color: #fde68a;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+    .streak-info span {
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      flex-wrap: wrap;
+    }
+    .history-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(253, 230, 138, 0.75);
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fff;
+      background: #1e293b;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .chips-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px dashed rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      font-weight: 900;
+      font-size: 0.8rem;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+    .chip:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.08);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55);
+    }
+    .chip:active:not(:disabled) { transform: scale(0.95); }
+    .chip.pop { animation: chipPop 0.24s ease; }
+    .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+    .c10 { background: radial-gradient(circle at 35% 30%, #3b82f6, #1d4ed8); }
+    .c25 { background: radial-gradient(circle at 35% 30%, #22c55e, #15803d); }
+    .c50 { background: radial-gradient(circle at 35% 30%, #ef4444, #b91c1c); }
+    .c100 {
+      background: radial-gradient(circle at 35% 30%, #1f2937, #090d16);
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 0.92rem;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+    .btn-high { background: linear-gradient(180deg, #22c55e, #15803d); }
+    .btn-low { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    .btn-cash {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 55%, #d97706 100%);
+      color: #0f172a;
+      border-color: rgba(254, 243, 199, 0.65);
+    }
+
+    .msg {
+      margin-top: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      background: rgba(9, 13, 20, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 12px;
+      padding: 9px 14px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="top">
+      <div class="top-left">
+        <a class="back-btn" href="../index.html" target="_self">← Retroceder</a>
+        <button type="button" class="toggle-btn" id="soundBtn" title="Efectos de sonido">🔊 Sonido ON</button>
+      </div>
+      <div class="bank">
+        <span>Fichas: <strong id="bal">1000</strong></span>
+        <span>Bote: <strong id="pot">0</strong></span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="card-box">
+        <div class="card" id="currentCard"></div>
+        <div class="streak-info">
+          <div>Racha: <span id="streak">0</span></div>
+          <div>Prob. Alta: <span id="highOdd">—</span></div>
+          <div>Prob. Baja: <span id="lowOdd">—</span></div>
+        </div>
+      </div>
+
+      <div class="history" id="history">
+        <span class="history-label">Cartas:</span>
+      </div>
+    </div>
+
+    <div class="chips-row">
+      <button type="button" class="chip c10" data-val="10">10</button>
+      <button type="button" class="chip c25" data-val="25">25</button>
+      <button type="button" class="chip c50" data-val="50">50</button>
+      <button type="button" class="chip c100" data-val="100">100</button>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-high" id="highBtn">Más Alta</button>
+      <button type="button" class="btn btn-low" id="lowBtn">Más Baja</button>
+      <button type="button" class="btn btn-cash" id="cashBtn" disabled>Cobrar Bote</button>
+    </div>
+
+    <div class="msg" id="msg">Elige tu ficha y adivina si la siguiente carta será más alta o más baja.</div>
+  </main>
+
+  <script>
+    const SUITS = ["♠", "♥", "♦", "♣"];
+    const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+    const RANK_VAL = Object.fromEntries(RANKS.map((r, i) => [r, i + 2]));
+
+    const appEl = document.getElementById("app");
+    const balEl = document.getElementById("bal");
+    const potEl = document.getElementById("pot");
+    const currentCardEl = document.getElementById("currentCard");
+    const streakEl = document.getElementById("streak");
+    const highOddEl = document.getElementById("highOdd");
+    const lowOddEl = document.getElementById("lowOdd");
+    const historyEl = document.getElementById("history");
+    const highBtn = document.getElementById("highBtn");
+    const lowBtn = document.getElementById("lowBtn");
+    const cashBtn = document.getElementById("cashBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const msgEl = document.getElementById("msg");
+
+    let balance = 1000, stake = 50, pot = 0, streak = 0;
+    let deck = [], currentCard = null;
+    let soundEnabled = true, audioCtx = null;
+    const seenCards = [];
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone({ freq = 440, endFreq = null, duration = 0.12, type = "sine", gainVal = 0.12, delay = 0 }) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(gainVal, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    const sfx = {
+      chip() {
+        playTone({ freq: 1450, endFreq: 2100, duration: 0.055, type: "triangle", gainVal: 0.11 });
+      },
+      card() {
+        playTone({ freq: 640, endFreq: 420, duration: 0.05, type: "triangle", gainVal: 0.07 });
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          playTone({ freq: n, duration: 0.18, type: "triangle", gainVal: 0.11, delay: idx * 0.075 });
+        });
+      },
+      lose() {
+        playTone({ freq: 310, endFreq: 205, duration: 0.15, type: "sawtooth", gainVal: 0.055, delay: 0 });
+        playTone({ freq: 205, endFreq: 130, duration: 0.22, type: "sawtooth", gainVal: 0.055, delay: 0.13 });
+      }
+    };
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 Sonido ON" : "🔇 Sonido OFF";
+      soundBtn.classList.toggle("muted", !soundEnabled);
+      if (soundEnabled) {
+        getAudioCtx();
+        sfx.chip();
+      }
+    });
+
+    function triggerBump(el) {
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+    }
+
+    function triggerOutcome(type) {
+      appEl.classList.remove("win-anim", "lose-anim");
+      void appEl.offsetWidth;
+      if (type === "win") appEl.classList.add("win-anim");
+      else if (type === "lose") appEl.classList.add("lose-anim");
+    }
+
+    function createDeck() {
+      const d = [];
+      for (const suit of SUITS) {
+        for (const rank of RANKS) {
+          d.push({ rank, suit, val: RANK_VAL[rank] });
+        }
+      }
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    function drawCard() {
+      if (deck.length < 8) deck = createDeck();
+      return deck.pop();
+    }
+
+    function updateOdds() {
+      if (!currentCard) return;
+      const v = currentCard.val;
+      const higherCount = (14 - v) * 4;
+      const lowerCount = (v - 2) * 4;
+      const total = 51;
+      highOddEl.textContent = `${Math.round((higherCount / total) * 100)}%`;
+      lowOddEl.textContent = `${Math.round((lowerCount / total) * 100)}%`;
+    }
+
+    function renderCard() {
+      const isRed = currentCard.suit === "♥" || currentCard.suit === "♦";
+      currentCardEl.className = `card${isRed ? " red" : ""}`;
+      currentCardEl.style.animation = "none";
+      void currentCardEl.offsetWidth;
+      currentCardEl.style.animation = "cardDeal 0.24s ease";
+      currentCardEl.innerHTML = `
+        <span class="card-top">${currentCard.rank}</span>
+        <span class="card-suit">${currentCard.suit}</span>
+        <span class="card-bot">${currentCard.rank}</span>
+      `;
+      streakEl.textContent = String(streak);
+      updateOdds();
+    }
+
+    function renderHistory() {
+      historyEl.innerHTML = `<span class="history-label">Cartas:</span>`;
+      seenCards.slice(-8).forEach((c) => {
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = `${c.rank}${c.suit}`;
+        historyEl.appendChild(pill);
+      });
+    }
+
+    function updateBank() {
+      balEl.textContent = String(balance);
+      potEl.textContent = String(pot);
+      triggerBump(balEl);
+      triggerBump(potEl);
+      cashBtn.disabled = pot <= 0;
+      highBtn.textContent = pot > 0 ? "Más Alta" : `Más Alta (${stake})`;
+      lowBtn.textContent = pot > 0 ? "Más Baja" : `Más Baja (${stake})`;
+      document.querySelectorAll(".chip").forEach((c) => {
+        c.disabled = pot > 0;
+      });
+    }
+
+    function setMsg(text) {
+      msgEl.style.animation = "none";
+      void msgEl.offsetWidth;
+      msgEl.style.animation = "pulseMsg 0.32s ease";
+      msgEl.textContent = text;
+    }
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (pot > 0) return;
+        stake = Number(btn.dataset.val);
+        btn.classList.remove("pop");
+        void btn.offsetWidth;
+        btn.classList.add("pop");
+        sfx.chip();
+        updateBank();
+      });
+    });
+
+    function guess(direction) {
+      if (pot === 0) {
+        if (balance <= 0) balance = 500;
+        const usedStake = Math.min(stake, balance);
+        balance -= usedStake;
+        pot = usedStake;
+      }
+
+      const nextCard = drawCard();
+      sfx.card();
+      seenCards.push(currentCard);
+      renderHistory();
+
+      let hit = false;
+      if (direction === "high" && nextCard.val > currentCard.val) hit = true;
+      if (direction === "low" && nextCard.val < currentCard.val) hit = true;
+
+      currentCard = nextCard;
+      renderCard();
+
+      if (nextCard.val === seenCards[seenCards.length - 1].val) {
+        setMsg(`Empate en valor (${nextCard.rank}). El bote de ${pot} fichas se mantiene.`);
+        updateBank();
+        return;
+      }
+
+      if (hit) {
+        streak += 1;
+        pot = Math.round(pot * 1.65);
+        triggerOutcome("win");
+        sfx.win();
+        updateBank();
+        setMsg(`¡Acierto con ${nextCard.rank}${nextCard.suit}! Bote actual: ${pot} fichas. Sigue o cobra.`);
+      } else {
+        const lostPot = pot;
+        pot = 0;
+        streak = 0;
+        triggerOutcome("lose");
+        sfx.lose();
+        if (balance <= 0) balance = 500;
+        if (stake > balance) stake = balance;
+        updateBank();
+        setMsg(`Fallaste con ${nextCard.rank}${nextCard.suit}. Perdiste el bote de ${lostPot} fichas.`);
+      }
+    }
+
+    highBtn.addEventListener("click", () => guess("high"));
+    lowBtn.addEventListener("click", () => guess("low"));
+
+    cashBtn.addEventListener("click", () => {
+      if (pot <= 0) return;
+      const won = pot;
+      balance += won;
+      pot = 0;
+      streak = 0;
+      triggerOutcome("win");
+      sfx.win();
+      updateBank();
+      setMsg(`¡Cobraste ${won} fichas! Elige tu ficha para la siguiente racha.`);
+    });
+
+    deck = createDeck();
+    currentCard = drawCard();
+    renderCard();
+    updateBank();
+  </script>
+</body>
+</html>
